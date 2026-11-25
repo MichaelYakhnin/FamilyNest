@@ -1,0 +1,111 @@
+# Local Docker Compose
+
+From the repository root, copy `.env.example` to `.env` and set all three values:
+
+- `POSTGRES_PASSWORD`: a strong password without semicolons, quotes, or newlines
+  (it is embedded in an Npgsql connection string).
+- `JWT_SIGNING_KEY`: a random secret of at least 32 UTF-8 bytes.
+- `GRAFANA_ADMIN_PASSWORD`: a strong Grafana administrator password.
+
+Do not commit `.env`. Start the stack with `docker compose up --build -d` and stop
+it with `docker compose down`. The migration service waits for PostgreSQL and
+applies EF Core migrations before the API starts. Named volumes retain data
+after stopping the stack; changing the PostgreSQL password in `.env` does not
+change the password in an existing database volume. Starting Seq accepts its
+container license via `ACCEPT_EULA=Y`.
+
+Push delivery is disabled by default. To enable it, set `NOTIFICATIONS_ENABLED`
+to `true` and provide the FCM service-account values and APNs team, key, bundle,
+and private-key values in `.env`. PEM private keys should use literal `\n`
+sequences for line breaks. `APNS_USE_SANDBOX` defaults to `true`; set it to
+`false` for production APNs. The low-battery threshold defaults to 10 percent.
+Never commit provider keys or device tokens.
+
+The PostgreSQL integration tests run when `FAMILYNEST_TEST_POSTGRES` is set to
+the connection string of a migrated test database with PostGIS enabled. Without
+it, those tests are skipped. Use a dedicated test database; tests roll back or
+remove their test data when finished.
+
+Local URLs:
+
+- API through Nginx: `http://localhost:8080`; development OpenAPI:
+  `http://localhost:8080/openapi/v1.json`; interactive API reference:
+  `http://localhost:8080/scalar/v1`
+- Seq: `http://localhost:5341`
+- Prometheus: `http://localhost:9090`
+- Grafana: `http://localhost:3000` (user `admin`)
+- PostgreSQL: `localhost:5432`, database and user `familynest`
+
+Ports are bound to loopback. This is a local development configuration: Nginx
+uses HTTP, Seq has no authentication configured, and no TLS is provided. Do not
+expose it directly to the internet. Redis, Seq, and Prometheus are provisioned
+but the API does not yet publish to them; Prometheus currently scrapes only
+itself. Configure telemetry and production security separately.
+
+In the interactive API reference, sign in through `POST /api/v1/auth/login`,
+then use its **Authorize** control with the returned access token to call
+protected endpoints. The OpenAPI document describes JWT bearer authentication
+and includes example request bodies. The reference UI and OpenAPI document are
+available only when the API runs in Development.
+
+Browser clients need CORS. `Cors:AllowedOrigins` lists the permitted origins;
+`appsettings.Development.json` allows the Expo web app at
+`http://localhost:8081`. CORS is disabled when no origins are configured.
+Because the SignalR JavaScript client sends credentials, origins must be
+listed explicitly rather than using a wildcard.
+
+## Places and geofences
+
+`GET /api/v1/places?familyId=...` lists a family's places. Any member of the
+family may create, update or delete its places; inaccessible families and
+places return 404. Creation requires `familyId`, `name`, `latitude`,
+`longitude`, and positive `radiusMeters`. Updates replace all fields except
+the family. Names are trimmed and limited to 100 characters. Deleting a place
+also deletes its associated geofence events. A background worker checks
+PostGIS geofence membership every 30 seconds, records enter/exit transitions,
+and, when push delivery is enabled, queues alerts for the other family
+members' registered devices.
+
+## Push notifications
+
+Authenticated clients register and remove their FCM (Android) or APNs (iOS)
+device tokens with `POST /api/v1/notifications/devices` and
+`DELETE /api/v1/notifications/devices/{id}`. Registration responses never
+include the token. `POST /api/v1/notifications/sos` broadcasts `SOSActivated`
+over SignalR and queues a push alert for family members when push delivery is
+enabled.
+
+When push delivery is enabled, low-battery alerts are queued on the first
+reading at or below the configured threshold (10% by default), and re-arm
+after a reading above it. Geofence, low-battery, and SOS notifications are
+stored per device and retried with increasing delays after provider failures.
+Invalid device tokens are removed.
+
+## Live family updates
+
+Connect an authenticated SignalR client to `/hubs/location` with an access
+token. After connecting, invoke `JoinFamily(familyId)` for each family to
+subscribe; the server checks membership. Invoke `LeaveFamily(familyId)` to
+unsubscribe. Connections are closed when authentication expires. Refresh the
+token as needed and rejoin each family after reconnecting.
+
+The server sends these events to subscribed connections:
+
+- `LocationUpdated`: `familyId`, `userId`, `latitude`, `longitude`, `accuracy`,
+  `batteryLevel`, and UTC `recordedAt`. Compare timestamps before replacing a
+  displayed location: older readings may arrive later.
+- `MemberJoined`: `familyId`, `userId`, and UTC `occurredAt`. An existing member
+  joining again does not produce another event.
+- `SOSActivated`: `familyId`, `userId`, and UTC `occurredAt`.
+
+`SharingPaused` remains a reserved event name. Realtime delivery is best effort;
+clients should retrieve current locations after reconnecting. Changes are saved
+before broadcasting, so a failed broadcast can cause an error response even
+though the change was saved. Membership is checked when joining the group; there is no
+member-removal workflow or active-connection eviction yet. SignalR groups are
+in-memory on one API instance; Redis is not configured as a backplane.
+
+Use TLS in production. SignalR transports may send the access token in the
+`access_token` query parameter; prevent query strings and credentials from
+being logged by all proxies, error logs, and telemetry. The supplied Nginx
+access log omits query strings, but other logs must also be configured safely.

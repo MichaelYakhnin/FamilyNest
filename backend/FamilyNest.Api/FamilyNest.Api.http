@@ -1,0 +1,186 @@
+@baseUrl = http://localhost:5295
+
+### Register
+POST {{baseUrl}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "parent@example.com",
+  "password": "StrongPassword!123"
+}
+
+### Login
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "parent@example.com",
+  "password": "StrongPassword!123"
+}
+
+### Refresh (replace with a refresh token from a successful response)
+POST {{baseUrl}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "replace-with-refresh-token"
+}
+
+### Logout (replace with a refresh token from a successful response)
+POST {{baseUrl}}/api/v1/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "replace-with-refresh-token"
+}
+
+### Login failure
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "parent@example.com",
+  "password": "incorrect"
+}
+
+### Create a family (set @accessToken from a successful auth response)
+@accessToken = replace-with-access-token
+POST {{baseUrl}}/api/v1/families
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "The Nest"
+}
+
+### List families and members
+GET {{baseUrl}}/api/v1/families
+Authorization: Bearer {{accessToken}}
+
+### Create a family invitation (replace @familyId)
+@familyId = 00000000-0000-0000-0000-000000000000
+POST {{baseUrl}}/api/v1/families/{{familyId}}/invite
+Authorization: Bearer {{accessToken}}
+
+### Join a family (set token from a successful invitation response)
+POST {{baseUrl}}/api/v1/families/join
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "token": "replace-with-family-invitation-token"
+}
+
+### Upload a location for the authenticated user
+POST {{baseUrl}}/api/v1/location/update
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "latitude": 32.11,
+  "longitude": 34.89,
+  "accuracy": 10,
+  "batteryLevel": 83,
+  "recordedAt": "2026-11-23T12:00:00Z"
+}
+
+### Invalid latitude
+POST {{baseUrl}}/api/v1/location/update
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "latitude": 91,
+  "longitude": 34.89,
+  "accuracy": 10,
+  "batteryLevel": 83,
+  "recordedAt": "2026-11-23T12:00:00Z"
+}
+
+### Invalid battery level
+POST {{baseUrl}}/api/v1/location/update
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "latitude": 32.11,
+  "longitude": 34.89,
+  "accuracy": 10,
+  "batteryLevel": 101,
+  "recordedAt": "2026-11-23T12:00:00Z"
+}
+
+### Latest locations in a family
+GET {{baseUrl}}/api/v1/location/latest?familyId={{familyId}}
+Authorization: Bearer {{accessToken}}
+
+### Location history (from inclusive, until exclusive; at most 24 hours)
+@userId = 00000000-0000-0000-0000-000000000000
+GET {{baseUrl}}/api/v1/location/history?familyId={{familyId}}&userId={{userId}}&from=2026-11-23T00%3A00%3A00Z&until=2026-11-24T00%3A00%3A00Z
+Authorization: Bearer {{accessToken}}
+
+### List places in a family
+GET {{baseUrl}}/api/v1/places?familyId={{familyId}}
+Authorization: Bearer {{accessToken}}
+
+### Create a place
+POST {{baseUrl}}/api/v1/places
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "familyId": "{{familyId}}",
+  "name": "Home",
+  "latitude": 32.11,
+  "longitude": 34.89,
+  "radiusMeters": 150
+}
+
+### Replace a place (set @placeId from the create response)
+@placeId = 00000000-0000-0000-0000-000000000000
+PUT {{baseUrl}}/api/v1/places/{{placeId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Home",
+  "latitude": 32.12,
+  "longitude": 34.9,
+  "radiusMeters": 200
+}
+
+### Delete a place
+DELETE {{baseUrl}}/api/v1/places/{{placeId}}
+Authorization: Bearer {{accessToken}}
+
+### Invalid place radius
+POST {{baseUrl}}/api/v1/places
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "familyId": "{{familyId}}",
+  "name": "Home",
+  "latitude": 32.11,
+  "longitude": 34.89,
+  "radiusMeters": 0
+}
+
+### Register or update a device for push notifications
+POST {{baseUrl}}/api/v1/notifications/devices
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "platform": "Android",
+  "token": "replace-with-fcm-device-token"
+}
+
+### Remove a registered push device (replace @deviceId)
+@deviceId = 00000000-0000-0000-0000-000000000000
+DELETE {{baseUrl}}/api/v1/notifications/devices/{{deviceId}}
+Authorization: Bearer {{accessToken}}
+
+### Activate SOS for the authenticated user's family
+POST {{baseUrl}}/api/v1/notifications/sos
+Authorization: Bearer {{accessToken}}

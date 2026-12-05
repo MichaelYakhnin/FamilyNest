@@ -1,8 +1,9 @@
-import React, { type ReactNode } from 'react';
+import { HeaderHeightContext } from '@react-navigation/elements';
+import React, { type ReactNode, useContext } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
+  type KeyboardAvoidingViewProps,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,21 +13,35 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { colors, spacing } from './theme';
 
+/**
+ * Moves content above the keyboard. Android apps draw edge to edge, so the
+ * window no longer resizes for the keyboard there either. The view measures
+ * its position relative to its parent; the offset adds the navigation header
+ * above it (0 on screens without one).
+ */
+export function KeyboardAwareView(props: KeyboardAvoidingViewProps) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
+  return (
+    <KeyboardAvoidingView
+      behavior="padding"
+      keyboardVerticalOffset={headerHeight}
+      {...props}
+    />
+  );
+}
+
 /** A scrollable, keyboard-aware form screen. */
 export function FormScreen({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView style={styles.flex} edges={['bottom', 'left', 'right']}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAwareView style={styles.flex}>
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
           {children}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareView>
     </SafeAreaView>
   );
 }

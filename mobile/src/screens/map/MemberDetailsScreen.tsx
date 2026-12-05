@@ -116,29 +116,33 @@ export function MemberDetailsScreen({ route, navigation }: Props) {
     );
   }
 
+  // The header (with the map) stays outside the list: inside it, the list
+  // takes vertical drags and the map cannot be panned.
   return (
-    <FlatList
-      style={styles.list}
-      data={timeline}
-      keyExtractor={(item, index) => `${item.recordedAt}-${index}`}
-      ListHeaderComponent={header}
-      ListEmptyComponent={
-        <Text style={styles.empty}>No locations in the last 24 hours.</Text>
-      }
-      renderItem={({ item }) => (
-        <View style={styles.row}>
-          <Text style={styles.time}>{formatTime(item.recordedAt)}</Text>
-          <View style={styles.flex}>
-            <Text style={styles.coordinates}>
-              {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
-            </Text>
-            <Text style={styles.meta}>
-              ±{Math.round(item.accuracy)} m · Battery {item.batteryLevel}%
-            </Text>
+    <View style={styles.list}>
+      {header}
+      <FlatList
+        style={styles.flex}
+        data={timeline}
+        keyExtractor={(item, index) => `${item.recordedAt}-${index}`}
+        ListEmptyComponent={
+          <Text style={styles.empty}>No locations in the last 24 hours.</Text>
+        }
+        renderItem={({ item }) => (
+          <View style={styles.row}>
+            <Text style={styles.time}>{formatTime(item.recordedAt)}</Text>
+            <View style={styles.flex}>
+              <Text style={styles.coordinates}>
+                {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
+              </Text>
+              <Text style={styles.meta}>
+                ±{Math.round(item.accuracy)} m · Battery {item.batteryLevel}%
+              </Text>
+            </View>
           </View>
-        </View>
-      )}
-    />
+        )}
+      />
+    </View>
   );
 }
 

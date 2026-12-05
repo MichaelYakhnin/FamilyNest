@@ -21,7 +21,7 @@ import { placeApi } from '../../api/endpoints';
 import type { LatestLocation, Place } from '../../api/types';
 import { useAuthStore } from '../../auth/session';
 import { Button } from '../../components/Button';
-import { ErrorText } from '../../components/Screen';
+import { ErrorText, KeyboardAwareView } from '../../components/Screen';
 import { TextField } from '../../components/TextField';
 import { colors, spacing } from '../../components/theme';
 import {
@@ -126,8 +126,10 @@ export function PlaceEditorScreen({ route, navigation }: Props) {
     [coordinate, radiusMeters],
   );
 
+  // The map stays outside the ScrollView: inside it, the ScrollView takes
+  // vertical drags and the map cannot be panned.
   return (
-    <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
+    <KeyboardAwareView style={styles.screen}>
       <MapLibreMap
         style={styles.map}
         mapStyle={MAP_STYLE_URL}
@@ -152,11 +154,15 @@ export function PlaceEditorScreen({ route, navigation }: Props) {
       </MapLibreMap>
       <Text style={styles.hint}>
         {coordinate
-          ? 'Tap the map to move the pin.'
-          : 'Tap the map to place the pin.'}
+          ? 'Drag to move the map. Tap to move the pin.'
+          : 'Drag to move the map. Tap to place the pin.'}
       </Text>
 
-      <View style={styles.form}>
+      <ScrollView
+        style={styles.formScroll}
+        contentContainerStyle={styles.form}
+        keyboardShouldPersistTaps="handled"
+      >
         <TextField
           label="Name"
           value={name}
@@ -205,14 +211,15 @@ export function PlaceEditorScreen({ route, navigation }: Props) {
             loading={remove.isPending}
           />
         )}
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAwareView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  map: { height: 300 },
+  // Takes the space the form leaves; shrinks when the keyboard opens.
+  map: { flex: 1, minHeight: 160 },
   pin: {
     width: 20,
     height: 20,
@@ -222,6 +229,7 @@ const styles = StyleSheet.create({
     borderColor: colors.surface,
   },
   hint: { color: colors.muted, textAlign: 'center', padding: spacing.sm },
+  formScroll: { flexGrow: 0 },
   form: { padding: spacing.md },
   presets: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   preset: {

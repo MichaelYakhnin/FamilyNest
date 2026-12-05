@@ -45,7 +45,7 @@ Packages:
 - @tanstack/react-query
 - zustand
 - axios
-- react-native-maps
+- @maplibre/maplibre-react-native (OpenStreetMap-based tiles, e.g. OpenFreeMap; no API key)
 - react-native-background-geolocation
 - react-native-keychain
 - react-native-push-notification

@@ -2,10 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { familyApi, locationApi, placeApi } from '../api/endpoints';
 import { queryKeys } from '../queryClient';
 import { useAuthStore } from '../auth/session';
+import { dayIntervals, dayKey } from '../utils/day';
 
 /** How often the map polls as a fallback to realtime updates. */
 const LATEST_REFRESH_MS = 30_000;
-const HISTORY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export function useFamilies() {
   const signedIn = useAuthStore(state => state.status === 'signedIn');
@@ -31,16 +31,21 @@ export function useLatestLocations(familyId: string | undefined) {
   });
 }
 
+/** A member's locations on one local calendar day, oldest first. */
 export function useLocationHistory(
   familyId: string | undefined,
   userId: string,
+  day: Date,
 ) {
   return useQuery({
-    queryKey: queryKeys.history(familyId ?? '', userId),
-    queryFn: () => {
-      const until = new Date();
-      const from = new Date(until.getTime() - HISTORY_WINDOW_MS);
-      return locationApi.history(familyId!, userId, from, until);
+    queryKey: queryKeys.history(familyId ?? '', userId, dayKey(day)),
+    queryFn: async () => {
+      const parts = await Promise.all(
+        dayIntervals(day).map(({ from, until }) =>
+          locationApi.history(familyId!, userId, from, until),
+        ),
+      );
+      return parts.flat();
     },
     enabled: !!familyId,
   });

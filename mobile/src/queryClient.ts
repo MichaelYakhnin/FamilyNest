@@ -17,8 +17,11 @@ export const queryClient = new QueryClient({
 export const queryKeys = {
   families: ['families'] as const,
   latest: (familyId: string) => ['location', 'latest', familyId] as const,
-  history: (familyId: string, userId: string) =>
-    ['location', 'history', familyId, userId] as const,
+  /** Without a day: all of the member's cached days (for invalidation). */
+  history: (familyId: string, userId: string, day?: string) =>
+    day
+      ? (['location', 'history', familyId, userId, day] as const)
+      : (['location', 'history', familyId, userId] as const),
   sharing: ['location', 'sharing'] as const,
   places: (familyId: string) => ['places', familyId] as const,
 };

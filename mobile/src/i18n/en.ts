@@ -17,6 +17,16 @@ export const en = {
     hoursAgo: (n: number) => `${n} h ago`,
     daysAgo: (n: number) => `${n} d ago`,
   },
+  day: {
+    today: 'Today',
+    yesterday: 'Yesterday',
+    previous: 'Previous day',
+    next: 'Next day',
+    choose: (day: string) => `${day}, choose a date`,
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    close: 'Close',
+  },
   nav: {
     createAccount: 'Create account',
     forgotPassword: 'Forgot password',
@@ -84,8 +94,9 @@ export const en = {
     lastUpdate: (time: string) => `Last update ${time}`,
     noLocation: 'No location shared yet',
     latestLocation: 'Latest location',
-    timeline: 'Timeline · last 24 hours',
-    noHistory: 'No locations in the last 24 hours.',
+    lastOfDay: 'Last location of the day',
+    timeline: 'Timeline',
+    noHistory: 'No locations on this day.',
     accuracyAndBattery: (meters: number, battery: number) =>
       `±${meters} m · Battery ${battery}%`,
   },

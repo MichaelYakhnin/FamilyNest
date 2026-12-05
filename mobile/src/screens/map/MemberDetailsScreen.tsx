@@ -6,10 +6,11 @@ import {
   Marker,
 } from '@maplibre/maplibre-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useAuthStore } from '../../auth/session';
 import { Avatar } from '../../components/Avatar';
+import { DayPicker } from '../../components/DayPicker';
 import { ErrorView, LoadingView } from '../../components/Screen';
 import { colors, spacing } from '../../components/theme';
 import {
@@ -23,6 +24,7 @@ import { MAP_STYLE_URL } from '../../map/mapStyle';
 import type { MapStackParamList } from '../../navigation/types';
 import { describeError } from '../../utils/errors';
 import { useStrings } from '../../i18n';
+import { dayKey, isSameDay, startOfDay } from '../../utils/day';
 import { formatRelativeTime, formatTime, memberName } from '../../utils/format';
 
 type Props = NativeStackScreenProps<MapStackParamList, 'MemberDetails'>;
@@ -39,7 +41,9 @@ export function MemberDetailsScreen({ route, navigation }: Props) {
   const latest = useLatestLocations(family?.id).data?.find(
     item => item.userId === userId,
   );
-  const history = useLocationHistory(family?.id, userId);
+  const [day, setDay] = useState(() => startOfDay(new Date()));
+  const isToday = isSameDay(day, new Date());
+  const history = useLocationHistory(family?.id, userId, day);
 
   useEffect(() => navigation.setOptions({ title: name }), [navigation, name]);
 
@@ -51,7 +55,8 @@ export function MemberDetailsScreen({ route, navigation }: Props) {
   const track = useMemo(() => history.data ?? [], [history.data]);
   const trackLine = useMemo(() => lineFeature(track), [track]);
   const trackBounds = useMemo(() => boundsOf(track), [track]);
-  const lastPoint = latest ?? timeline[0];
+  // The profile shows the member's current state, whichever day is chosen.
+  const lastPoint = latest ?? (isToday ? timeline[0] : undefined);
 
   const header = (
     <View>
@@ -74,14 +79,16 @@ export function MemberDetailsScreen({ route, navigation }: Props) {
                 {t.member.lastUpdate(formatRelativeTime(lastPoint.recordedAt))}
               </Text>
             </>
-          ) : (
+          ) : isToday ? (
             <Text style={styles.detail}>{t.member.noLocation}</Text>
-          )}
+          ) : null}
         </View>
       </View>
 
       {trackBounds && timeline[0] && (
+        // Keyed by day: a new day mounts a new map, fitted to that day's track.
         <MapLibreMap
+          key={dayKey(day)}
           style={styles.map}
           mapStyle={MAP_STYLE_URL}
           attribution
@@ -96,57 +103,59 @@ export function MemberDetailsScreen({ route, navigation }: Props) {
           <Marker id="latest" lngLat={toLngLat(timeline[0])} anchor="center">
             <View
               style={styles.latestDot}
-              accessibilityLabel={t.member.latestLocation}
+              accessibilityLabel={
+                isToday ? t.member.latestLocation : t.member.lastOfDay
+              }
             />
           </Marker>
         </MapLibreMap>
       )}
 
-      <Text style={styles.section}>{t.member.timeline}</Text>
+      <View style={styles.sectionRow}>
+        <Text style={styles.section}>{t.member.timeline}</Text>
+        <DayPicker day={day} onChange={setDay} />
+      </View>
     </View>
   );
-
-  if (history.isPending) {
-    return <LoadingView />;
-  }
-  if (history.isError) {
-    return (
-      <ErrorView
-        message={describeError(history.error)}
-        onRetry={() => void history.refetch()}
-      />
-    );
-  }
 
   // The header (with the map) stays outside the list: inside it, the list
   // takes vertical drags and the map cannot be panned.
   return (
     <View style={styles.list}>
       {header}
-      <FlatList
-        style={styles.flex}
-        data={timeline}
-        keyExtractor={(item, index) => `${item.recordedAt}-${index}`}
-        ListEmptyComponent={
-          <Text style={styles.empty}>{t.member.noHistory}</Text>
-        }
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <Text style={styles.time}>{formatTime(item.recordedAt)}</Text>
-            <View style={styles.flex}>
-              <Text style={styles.coordinates}>
-                {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
-              </Text>
-              <Text style={styles.meta}>
-                {t.member.accuracyAndBattery(
-                  Math.round(item.accuracy),
-                  item.batteryLevel,
-                )}
-              </Text>
+      {history.isPending ? (
+        <LoadingView />
+      ) : history.isError ? (
+        <ErrorView
+          message={describeError(history.error)}
+          onRetry={() => void history.refetch()}
+        />
+      ) : (
+        <FlatList
+          style={styles.flex}
+          data={timeline}
+          keyExtractor={(item, index) => `${item.recordedAt}-${index}`}
+          ListEmptyComponent={
+            <Text style={styles.empty}>{t.member.noHistory}</Text>
+          }
+          renderItem={({ item }) => (
+            <View style={styles.row}>
+              <Text style={styles.time}>{formatTime(item.recordedAt)}</Text>
+              <View style={styles.flex}>
+                <Text style={styles.coordinates}>
+                  {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
+                </Text>
+                <Text style={styles.meta}>
+                  {t.member.accuracyAndBattery(
+                    Math.round(item.accuracy),
+                    item.batteryLevel,
+                  )}
+                </Text>
+              </View>
             </View>
-          </View>
-        )}
-      />
+          )}
+        />
+      )}
     </View>
   );
 }
@@ -178,14 +187,15 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: colors.surface,
   },
-  section: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.sm,
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
   },
+  section: { fontSize: 16, fontWeight: '600', color: colors.text },
   row: {
     flexDirection: 'row',
     paddingHorizontal: spacing.md,
@@ -195,7 +205,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     gap: spacing.md,
   },
-  time: { width: 56, color: colors.text, fontWeight: '600' },
+  // A minimum, not a fixed width: "7:03 PM" must fit with large fonts.
+  time: { minWidth: 64, color: colors.text, fontWeight: '600' },
   coordinates: { color: colors.text },
   meta: { color: colors.muted, fontSize: 13 },
   empty: { color: colors.muted, padding: spacing.md },

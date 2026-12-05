@@ -19,6 +19,16 @@ export const ru: Strings = {
     hoursAgo: n => `${n} ч назад`,
     daysAgo: n => `${n} дн. назад`,
   },
+  day: {
+    today: 'Сегодня',
+    yesterday: 'Вчера',
+    previous: 'Предыдущий день',
+    next: 'Следующий день',
+    choose: (day: string) => `${day}, выбрать дату`,
+    previousMonth: 'Предыдущий месяц',
+    nextMonth: 'Следующий месяц',
+    close: 'Закрыть',
+  },
   nav: {
     createAccount: 'Регистрация',
     forgotPassword: 'Восстановление пароля',
@@ -86,8 +96,9 @@ export const ru: Strings = {
     lastUpdate: time => `Обновлено ${time}`,
     noLocation: 'Местоположение ещё не передавалось',
     latestLocation: 'Последнее местоположение',
-    timeline: 'Хронология · последние 24 часа',
-    noHistory: 'Нет данных за последние 24 часа.',
+    lastOfDay: 'Последнее местоположение за день',
+    timeline: 'Хронология',
+    noHistory: 'За этот день нет данных.',
     accuracyAndBattery: (meters, battery) => `±${meters} м · Заряд ${battery}%`,
   },
   places: {

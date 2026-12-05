@@ -16,8 +16,23 @@ public static class LocationEndpoints
         group.MapPost("/update", UpdateAsync)
             .WithName("UpdateLocation")
             .WithSummary("Store the authenticated user's location")
-            .WithDescription("Stores a location snapshot for the authenticated user.")
+            .WithDescription("Stores a location snapshot for the authenticated user. Returns 409 while location sharing is paused.")
             .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status401Unauthorized);
+
+        group.MapGet("/sharing", GetSharingAsync)
+            .WithName("GetLocationSharing")
+            .WithSummary("Get whether the authenticated user is sharing their location")
+            .Produces<LocationSharingResponse>()
+            .Produces(StatusCodes.Status401Unauthorized);
+
+        group.MapPut("/sharing", SetSharingAsync)
+            .WithName("SetLocationSharing")
+            .WithSummary("Pause or resume location sharing")
+            .WithDescription("While paused, location uploads are rejected and the user is omitted from latest family locations. Pausing broadcasts SharingPaused to the user's families.")
+            .Produces<LocationSharingResponse>()
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status401Unauthorized);
 
@@ -91,7 +106,49 @@ public static class LocationEndpoints
         return locations is null ? TypedResults.NotFound() : TypedResults.Ok(locations);
     }
 
-    private static async Task<Results<NoContent, ValidationProblem, UnauthorizedHttpResult>> UpdateAsync(
+    private static async Task<Results<Ok<LocationSharingResponse>, UnauthorizedHttpResult>> GetSharingAsync(
+        HttpContext httpContext,
+        ClaimsPrincipal principal,
+        ILocationService locationService,
+        CancellationToken cancellationToken)
+    {
+        httpContext.Response.Headers.CacheControl = "no-store";
+        var userId = CurrentUser.GetId(principal);
+        if (userId is null)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        return TypedResults.Ok(await locationService.GetSharingAsync(userId.Value, cancellationToken));
+    }
+
+    private static async Task<Results<Ok<LocationSharingResponse>, ValidationProblem, UnauthorizedHttpResult>> SetSharingAsync(
+        SetLocationSharingRequest request,
+        HttpContext httpContext,
+        ClaimsPrincipal principal,
+        ILocationService locationService,
+        CancellationToken cancellationToken)
+    {
+        httpContext.Response.Headers.CacheControl = "no-store";
+        var userId = CurrentUser.GetId(principal);
+        if (userId is null)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        if (request.Paused is not bool paused)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(request.Paused)] = ["Paused is required."]
+            });
+        }
+
+        return TypedResults.Ok(
+            await locationService.SetSharingPausedAsync(userId.Value, paused, cancellationToken));
+    }
+
+    private static async Task<Results<NoContent, ValidationProblem, ProblemHttpResult, UnauthorizedHttpResult>> UpdateAsync(
         UpdateLocationRequest request,
         ClaimsPrincipal principal,
         ILocationService locationService,
@@ -136,7 +193,7 @@ public static class LocationEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        await locationService.StoreAsync(
+        var stored = await locationService.StoreAsync(
             userId.Value,
             new LocationUpdate(
                 latitude,
@@ -146,8 +203,23 @@ public static class LocationEndpoints
                 recordedAt),
             cancellationToken);
 
+        if (!stored)
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Location sharing is paused",
+                detail: "Resume location sharing before uploading locations.");
+        }
+
         return TypedResults.NoContent();
     }
+}
+
+/// <summary>Payload for pausing or resuming location sharing.</summary>
+public sealed record SetLocationSharingRequest
+{
+    [Required]
+    public bool? Paused { get; init; }
 }
 
 /// <summary>Location reading recorded by the authenticated user's device.</summary>

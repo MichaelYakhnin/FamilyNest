@@ -15,11 +15,21 @@ public sealed class LocationService(
     IRealtimePublisher realtimePublisher,
     INotificationService notificationService) : ILocationService
 {
-    public async Task StoreAsync(
+    public async Task<bool> StoreAsync(
         Guid userId,
         LocationUpdate location,
         CancellationToken cancellationToken)
     {
+        var pausedAt = await dbContext.Users
+            .Where(user => user.Id == userId)
+            .Select(user => user.LocationSharingPausedAt)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (pausedAt is not null)
+        {
+            logger.LogDebug("Location update rejected because sharing is paused");
+            return false;
+        }
+
         dbContext.LocationSnapshots.Add(new LocationSnapshot
         {
             Id = Guid.NewGuid(),
@@ -34,6 +44,42 @@ public sealed class LocationService(
             userId, location.BatteryLevel, cancellationToken);
         logger.LogDebug("Location update stored");
         await realtimePublisher.LocationUpdatedAsync(userId, location, cancellationToken);
+        return true;
+    }
+
+    public async Task<LocationSharingResponse> GetSharingAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var pausedAt = await dbContext.Users
+            .Where(user => user.Id == userId)
+            .Select(user => user.LocationSharingPausedAt)
+            .SingleOrDefaultAsync(cancellationToken);
+        return new LocationSharingResponse(pausedAt is not null, pausedAt);
+    }
+
+    public async Task<LocationSharingResponse> SetSharingPausedAsync(
+        Guid userId,
+        bool paused,
+        CancellationToken cancellationToken)
+    {
+        var user = await dbContext.Users.SingleAsync(item => item.Id == userId, cancellationToken);
+        var wasPaused = user.LocationSharingPausedAt is not null;
+        if (paused == wasPaused)
+        {
+            return new LocationSharingResponse(wasPaused, user.LocationSharingPausedAt);
+        }
+
+        user.LocationSharingPausedAt = paused ? DateTimeOffset.UtcNow : null;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Location sharing {SharingState}", paused ? "paused" : "resumed");
+
+        if (user.LocationSharingPausedAt is { } pausedAt)
+        {
+            await realtimePublisher.SharingPausedAsync(userId, pausedAt, cancellationToken);
+        }
+
+        return new LocationSharingResponse(paused, user.LocationSharingPausedAt);
     }
 
     public async Task<IReadOnlyList<LatestLocationResponse>?> GetLatestAsync(
@@ -51,6 +97,7 @@ public sealed class LocationService(
         var snapshots = await dbContext.FamilyMembers
             .AsNoTracking()
             .Where(member => member.FamilyId == familyId
+                && member.User.LocationSharingPausedAt == null
                 && dbContext.FamilyMembers.Any(caller =>
                     caller.FamilyId == familyId && caller.UserId == userId))
             .Select(member => member.User.LocationSnapshots

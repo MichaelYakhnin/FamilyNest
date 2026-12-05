@@ -4,4 +4,5 @@ namespace FamilyNest.Application.Families;
 public sealed record FamilyMemberResponse(
     Guid UserId,
     string? Email,
-    DateTimeOffset JoinedAt);
+    DateTimeOffset JoinedAt,
+    bool IsSharingPaused);

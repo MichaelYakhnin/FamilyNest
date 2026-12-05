@@ -164,6 +164,12 @@ public sealed class NotificationEndpointsTests
             CancellationToken cancellationToken) =>
             Task.CompletedTask;
 
+        public Task SharingPausedAsync(
+            Guid userId,
+            DateTimeOffset pausedAt,
+            CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
         public Task SOSActivatedAsync(
             Guid userId,
             DateTimeOffset occurredAt,

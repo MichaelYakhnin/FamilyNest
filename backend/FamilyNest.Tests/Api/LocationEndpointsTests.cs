@@ -143,6 +143,64 @@ public sealed class LocationEndpointsTests
     }
 
     [Fact]
+    public async Task Update_ReturnsConflictWhileSharingIsPaused()
+    {
+        using var factory = new LocationApiFactory();
+        using var client = factory.CreateAuthenticatedClient();
+        factory.LocationService.Paused = true;
+
+        var response = await client.PostAsJsonAsync("/api/v1/location/update", new
+        {
+            latitude = 32.11,
+            longitude = 34.89,
+            accuracy = 10,
+            batteryLevel = 83,
+            recordedAt = "2026-11-23T12:00:00Z"
+        });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Null(factory.LocationService.Update);
+    }
+
+    [Fact]
+    public async Task Sharing_CanBeReadPausedAndResumed()
+    {
+        using var factory = new LocationApiFactory();
+        using var client = factory.CreateAuthenticatedClient();
+
+        var initial = await client.GetFromJsonAsync<LocationSharingResponse>("/api/v1/location/sharing");
+        var pause = await client.PutAsJsonAsync("/api/v1/location/sharing", new { paused = true });
+        var paused = await pause.Content.ReadFromJsonAsync<LocationSharingResponse>();
+        var resume = await client.PutAsJsonAsync("/api/v1/location/sharing", new { paused = false });
+        var resumed = await resume.Content.ReadFromJsonAsync<LocationSharingResponse>();
+
+        Assert.Equal(new LocationSharingResponse(false, null), initial);
+        Assert.Equal(HttpStatusCode.OK, pause.StatusCode);
+        Assert.True(pause.Headers.CacheControl?.NoStore);
+        Assert.Equal(new LocationSharingResponse(true, RecordingLocationService.PausedAt), paused);
+        Assert.Equal(new LocationSharingResponse(false, null), resumed);
+        Assert.Equal(UserId, factory.LocationService.UserId);
+    }
+
+    [Fact]
+    public async Task Sharing_RequiresAuthenticationAndPausedValue()
+    {
+        using var factory = new LocationApiFactory();
+        using var anonymous = factory.CreateClient();
+        using var authenticated = factory.CreateAuthenticatedClient();
+
+        var unauthorizedGet = await anonymous.GetAsync("/api/v1/location/sharing");
+        var unauthorizedPut = await anonymous.PutAsJsonAsync("/api/v1/location/sharing", new { paused = true });
+        var missing = await authenticated.PutAsJsonAsync("/api/v1/location/sharing", new { });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthorizedGet.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthorizedPut.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.Null(factory.LocationService.RequestedPaused);
+    }
+
+    [Fact]
     public async Task Latest_ReturnsLocationsForRequestedFamily()
     {
         using var factory = new LocationApiFactory();
@@ -310,12 +368,39 @@ public sealed class LocationEndpointsTests
         public IReadOnlyList<LatestLocationResponse>? Locations { get; set; }
         public IReadOnlyList<LocationHistoryResponse>? History { get; set; }
 
-        public Task StoreAsync(Guid userId, LocationUpdate location, CancellationToken cancellationToken)
+        public bool Paused { get; set; }
+        public bool? RequestedPaused { get; private set; }
+
+        public Task<bool> StoreAsync(Guid userId, LocationUpdate location, CancellationToken cancellationToken)
         {
             UserId = userId;
+            if (Paused)
+            {
+                return Task.FromResult(false);
+            }
+
             Update = location;
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
+
+        public Task<LocationSharingResponse> GetSharingAsync(Guid userId, CancellationToken cancellationToken)
+        {
+            UserId = userId;
+            return Task.FromResult(new LocationSharingResponse(Paused, Paused ? PausedAt : null));
+        }
+
+        public Task<LocationSharingResponse> SetSharingPausedAsync(
+            Guid userId,
+            bool paused,
+            CancellationToken cancellationToken)
+        {
+            UserId = userId;
+            RequestedPaused = paused;
+            Paused = paused;
+            return Task.FromResult(new LocationSharingResponse(paused, paused ? PausedAt : null));
+        }
+
+        public static readonly DateTimeOffset PausedAt = DateTimeOffset.Parse("2026-12-05T10:00:00Z");
 
         public Task<IReadOnlyList<LatestLocationResponse>?> GetLatestAsync(
             Guid userId,

@@ -150,7 +150,8 @@ public sealed class FamilyService(
                 .Select(member => new FamilyMemberResponse(
                     member.UserId,
                     member.User.Email,
-                    member.JoinedAt))
+                    member.JoinedAt,
+                    member.User.LocationSharingPausedAt != null))
                 .ToArray());
 
     private static string CreateToken()

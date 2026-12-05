@@ -204,6 +204,57 @@ public sealed class LatestLocationPostgresTests
         Assert.Single(publisher.Locations);
     }
 
+    [PostgresFact]
+    public async Task PausedSharing_RejectsUploadsHidesLatestAndPublishesOnce()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("FAMILYNEST_TEST_POSTGRES")!;
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql(connectionString, postgres => postgres.UseNetTopologySuite())
+            .Options;
+        await using var db = new ApplicationDbContext(options);
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        var caller = Guid.NewGuid();
+        var member = Guid.NewGuid();
+        var family = Guid.NewGuid();
+        var time = new DateTimeOffset(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
+        db.Users.AddRange(NewUser(caller), NewUser(member));
+        db.Families.Add(new Family { Id = family, Name = "First", CreatedAt = time });
+        db.FamilyMembers.AddRange(
+            NewMembership(family, caller, time),
+            NewMembership(family, member, time));
+        db.LocationSnapshots.Add(NewSnapshot(Guid.NewGuid(), member, 1, 2, time));
+        await db.SaveChangesAsync();
+
+        var publisher = new RecordingRealtimePublisher();
+        var service = new LocationService(
+            db, NullLogger<LocationService>.Instance, publisher,
+            new NotificationService(db, Options.Create(new PushNotificationOptions())));
+
+        var paused = await service.SetSharingPausedAsync(member, true, CancellationToken.None);
+        var pausedAgain = await service.SetSharingPausedAsync(member, true, CancellationToken.None);
+        var stored = await service.StoreAsync(
+            member, new LocationUpdate(3, 4, 10, 80, time.AddMinutes(1)), CancellationToken.None);
+        var latestWhilePaused = await service.GetLatestAsync(caller, family, CancellationToken.None);
+
+        Assert.True(paused.Paused);
+        Assert.NotNull(paused.PausedAt);
+        Assert.Equal(paused, pausedAgain);
+        Assert.False(stored);
+        Assert.Empty(publisher.Locations);
+        Assert.Equal(member, Assert.Single(publisher.SharingPauses).UserId);
+        Assert.NotNull(latestWhilePaused);
+        Assert.Empty(latestWhilePaused);
+
+        var resumed = await service.SetSharingPausedAsync(member, false, CancellationToken.None);
+        var latestAfterResume = await service.GetLatestAsync(caller, family, CancellationToken.None);
+
+        Assert.Equal(new LocationSharingResponse(false, null), resumed);
+        Assert.Equal(resumed, await service.GetSharingAsync(member, CancellationToken.None));
+        Assert.Single(publisher.SharingPauses);
+        Assert.Equal(member, Assert.Single(latestAfterResume!).UserId);
+    }
+
     private static User NewUser(Guid id) =>
         new() { Id = id, UserName = id.ToString() };
 

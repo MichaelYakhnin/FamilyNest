@@ -14,8 +14,10 @@ public sealed class GeofenceService(
 {
     public async Task ProcessAsync(CancellationToken cancellationToken)
     {
+        // Paused users are skipped so place changes cannot reveal where they are.
         var latestLocations = await dbContext.FamilyMembers
             .AsNoTracking()
+            .Where(member => member.User.LocationSharingPausedAt == null)
             .Select(member => member.User.LocationSnapshots
                 .OrderByDescending(snapshot => snapshot.RecordedAt)
                 .ThenByDescending(snapshot => snapshot.Id)

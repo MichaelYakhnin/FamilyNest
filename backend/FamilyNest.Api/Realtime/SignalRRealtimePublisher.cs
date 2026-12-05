@@ -42,6 +42,22 @@ public sealed class SignalRRealtimePublisher(
                 new FamilyMemberEvent(familyId, userId, joinedAt.ToUniversalTime()),
                 cancellationToken);
 
+    public async Task SharingPausedAsync(
+        Guid userId,
+        DateTimeOffset pausedAt,
+        CancellationToken cancellationToken)
+    {
+        var familyIds = await memberships.GetFamilyIdsAsync(userId, cancellationToken);
+        var sends = familyIds.Select(familyId =>
+            hub.Clients.Group(LocationHub.FamilyGroup(familyId))
+                .SendAsync(
+                    nameof(ILocationClient.SharingPaused),
+                    new FamilyMemberEvent(familyId, userId, pausedAt.ToUniversalTime()),
+                    cancellationToken));
+
+        await Task.WhenAll(sends);
+    }
+
     public async Task SOSActivatedAsync(
         Guid userId,
         DateTimeOffset occurredAt,

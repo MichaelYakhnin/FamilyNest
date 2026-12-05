@@ -81,6 +81,16 @@ after a reading above it. Geofence, low-battery, and SOS notifications are
 stored per device and retried with increasing delays after provider failures.
 Invalid device tokens are removed.
 
+## Pausing location sharing
+
+`GET /api/v1/location/sharing` returns `paused` and `pausedAt` for the
+authenticated user; `PUT /api/v1/location/sharing` with `{"paused": true}` or
+`{"paused": false}` changes it. While paused, `POST /api/v1/location/update`
+returns 409 and stores nothing, the user is omitted from
+`GET /api/v1/location/latest`, and geofence checks skip them. Family member
+lists include `isSharingPaused`. Pausing an already paused user does not
+broadcast again. Earlier history remains visible to family members.
+
 ## Live family updates
 
 Connect an authenticated SignalR client to `/hubs/location` with an access
@@ -97,8 +107,11 @@ The server sends these events to subscribed connections:
 - `MemberJoined`: `familyId`, `userId`, and UTC `occurredAt`. An existing member
   joining again does not produce another event.
 - `SOSActivated`: `familyId`, `userId`, and UTC `occurredAt`.
+- `SharingPaused`: `familyId`, `userId`, and UTC `occurredAt` (when sharing
+  was paused). There is no resume event; the member's next `LocationUpdated`
+  shows that sharing resumed.
 
-`SharingPaused` remains a reserved event name. Realtime delivery is best effort;
+Realtime delivery is best effort;
 clients should retrieve current locations after reconnecting. Changes are saved
 before broadcasting, so a failed broadcast can cause an error response even
 though the change was saved. Membership is checked when joining the group; there is no

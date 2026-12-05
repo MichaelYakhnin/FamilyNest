@@ -147,6 +147,42 @@ public sealed class LocationHubTests
     }
 
     [Fact]
+    public async Task Hub_DeliversSharingPausedToSubscribedFamilyOnly()
+    {
+        var familyId = Guid.NewGuid();
+        var otherFamilyId = Guid.NewGuid();
+        var member = Guid.NewGuid();
+        var subscriber = Guid.NewGuid();
+        var outsider = Guid.NewGuid();
+        using var factory = new HubApiFactory(new Dictionary<Guid, Guid[]>
+        {
+            [member] = [familyId],
+            [subscriber] = [familyId],
+            [outsider] = [otherFamilyId]
+        });
+
+        await using var a = CreateConnection(factory, subscriber);
+        await using var b = CreateConnection(factory, outsider);
+        var receivedA = new TaskCompletionSource<FamilyMemberEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var receivedB = new TaskCompletionSource<FamilyMemberEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subA = a.On<FamilyMemberEvent>("SharingPaused", item => receivedA.TrySetResult(item));
+        using var subB = b.On<FamilyMemberEvent>("SharingPaused", item => receivedB.TrySetResult(item));
+        await Task.WhenAll(a.StartAsync(), b.StartAsync());
+        await a.InvokeAsync("JoinFamily", familyId);
+        await b.InvokeAsync("JoinFamily", otherFamilyId);
+
+        using var scope = factory.Services.CreateScope();
+        var publisher = scope.ServiceProvider.GetRequiredService<IRealtimePublisher>();
+        var pausedAt = DateTimeOffset.Parse("2026-12-05T12:00:00+02:00");
+        await publisher.SharingPausedAsync(member, pausedAt, CancellationToken.None);
+
+        Assert.Equal(new FamilyMemberEvent(familyId, member, pausedAt.ToUniversalTime()),
+            await receivedA.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+        await Task.Delay(300);
+        Assert.False(receivedB.Task.IsCompleted);
+    }
+
+    [Fact]
     public async Task Hub_RequiresAuthenticationAndLimitsQueryTokensToHubGetRequests()
     {
         using var factory = new HubApiFactory(new Dictionary<Guid, Guid[]>());

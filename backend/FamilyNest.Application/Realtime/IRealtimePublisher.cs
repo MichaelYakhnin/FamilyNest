@@ -8,5 +8,7 @@ public interface IRealtimePublisher
 
     Task MemberJoinedAsync(Guid familyId, Guid userId, DateTimeOffset joinedAt, CancellationToken cancellationToken);
 
+    Task SharingPausedAsync(Guid userId, DateTimeOffset pausedAt, CancellationToken cancellationToken);
+
     Task SOSActivatedAsync(Guid userId, DateTimeOffset occurredAt, CancellationToken cancellationToken);
 }

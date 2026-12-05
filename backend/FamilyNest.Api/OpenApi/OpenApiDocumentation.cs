@@ -90,6 +90,10 @@ public static class OpenApiDocumentation
                 ["batteryLevel"] = new OpenApiInteger(83),
                 ["recordedAt"] = new OpenApiString("2026-11-24T08:00:00Z")
             },
+            ("PUT", "api/v1/location/sharing") => new OpenApiObject
+            {
+                ["paused"] = new OpenApiBoolean(true)
+            },
             ("POST", "api/v1/places") => new OpenApiObject
             {
                 ["familyId"] = new OpenApiString("00000000-0000-0000-0000-000000000000"),

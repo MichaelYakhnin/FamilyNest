@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useStrings } from '../i18n';
 import { Button } from './Button';
 import { colors, spacing } from './theme';
 
@@ -61,11 +62,16 @@ export function ErrorView({
   message: string;
   onRetry?: () => void;
 }) {
+  const t = useStrings();
   return (
     <View style={styles.center}>
       <Text style={styles.error}>{message}</Text>
       {onRetry && (
-        <Button title="Try again" variant="secondary" onPress={onRetry} />
+        <Button
+          title={t.common.tryAgain}
+          variant="secondary"
+          onPress={onRetry}
+        />
       )}
     </View>
   );

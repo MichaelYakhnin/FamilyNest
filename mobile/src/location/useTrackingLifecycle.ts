@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocationSharing } from '../family/queries';
+import { useSettingsStore } from '../settings/settingsStore';
 import { startTracking, stopTracking } from './tracking';
 
 /**
@@ -9,11 +10,13 @@ import { startTracking, stopTracking } from './tracking';
 export function useTrackingLifecycle(): void {
   const sharing = useLocationSharing();
   const paused = sharing.data?.paused;
+  // Starting again with a new language updates the Android notification text.
+  const language = useSettingsStore(state => state.language);
 
   useEffect(() => {
     if (paused === undefined) {
       return;
     }
     (paused ? stopTracking() : startTracking()).catch(() => undefined);
-  }, [paused]);
+  }, [paused, language]);
 }

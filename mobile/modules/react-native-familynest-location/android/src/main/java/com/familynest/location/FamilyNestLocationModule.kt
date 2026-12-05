@@ -8,12 +8,13 @@ import com.facebook.react.module.annotations.ReactModule
 class FamilyNestLocationModule(private val context: ReactApplicationContext) :
   NativeFamilyNestLocationSpec(context) {
 
-  override fun start(promise: Promise) {
+  override fun start(notificationTitle: String, notificationText: String, promise: Promise) {
     if (!TrackingState.hasLocationPermission(context)) {
       promise.reject("E_PERMISSION", "Location permission is not granted.")
       return
     }
     TrackingState.setEnabled(context, true)
+    TrackingState.setNotificationText(context, notificationTitle, notificationText)
     try {
       LocationService.start(context)
       promise.resolve(null)

@@ -24,6 +24,7 @@ import { placeFill, placeOutline } from '../../map/layerStyles';
 import { MAP_STYLE_URL } from '../../map/mapStyle';
 import type { MapStackParamList } from '../../navigation/types';
 import { describeError } from '../../utils/errors';
+import { useStrings } from '../../i18n';
 import { formatRelativeTime, memberName } from '../../utils/format';
 
 type Props = NativeStackScreenProps<MapStackParamList, 'MapHome'>;
@@ -52,6 +53,7 @@ export function MapScreen({ navigation }: Props) {
 }
 
 function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
+  const t = useStrings();
   const { family } = useCurrentFamily();
   const userId = useAuthStore(state => state.userId);
   const latest = useLatestLocations(family?.id);
@@ -130,15 +132,15 @@ function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
               <View
                 style={styles.marker}
                 accessibilityRole="button"
-                accessibilityLabel={`${
-                  isMe ? 'You' : name
-                }, updated ${formatRelativeTime(
-                  location.recordedAt,
-                )}, battery ${location.batteryLevel}%`}
+                accessibilityLabel={t.map.markerLabel(
+                  isMe ? t.common.you : name,
+                  formatRelativeTime(location.recordedAt),
+                  location.batteryLevel,
+                )}
               >
                 <Avatar name={name} size={isMe ? 36 : 44} />
                 <Text style={styles.markerLabel}>
-                  {isMe ? 'You' : name} ·{' '}
+                  {isMe ? t.common.you : name} ·{' '}
                   {formatRelativeTime(location.recordedAt)}
                 </Text>
               </View>
@@ -150,7 +152,7 @@ function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
       {!!pausedNames?.length && (
         <View style={styles.banner}>
           <Text style={styles.bannerText}>
-            Paused sharing: {pausedNames.join(', ')}
+            {t.map.pausedSharing(pausedNames)}
           </Text>
         </View>
       )}
@@ -158,12 +160,12 @@ function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
       <Pressable
         accessibilityRole="switch"
         accessibilityState={{ checked: follow }}
-        accessibilityLabel="Follow my location"
+        accessibilityLabel={t.map.followLabel}
         onPress={() => setFollow(value => !value)}
         style={[styles.followButton, follow && styles.followActive]}
       >
         <Text style={[styles.followText, follow && styles.followTextActive]}>
-          {follow ? 'Following you' : 'Follow me'}
+          {follow ? t.map.following : t.map.followMe}
         </Text>
       </Pressable>
     </View>

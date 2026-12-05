@@ -8,6 +8,7 @@ import { Button } from '../../components/Button';
 import { ErrorText, FormScreen } from '../../components/Screen';
 import { TextField } from '../../components/TextField';
 import { colors, spacing } from '../../components/theme';
+import { useStrings } from '../../i18n';
 import { queryClient, queryKeys } from '../../queryClient';
 import { describeError, isHttpStatus } from '../../utils/errors';
 
@@ -16,6 +17,7 @@ const showFamily = (family: Family) =>
 
 /** Shown after sign-in until the user belongs to a family. */
 export function FamilySetupScreen() {
+  const t = useStrings().familySetup;
   const [name, setName] = useState('');
   const [token, setToken] = useState('');
 
@@ -30,31 +32,31 @@ export function FamilySetupScreen() {
 
   const joinError = join.error
     ? isHttpStatus(join.error, 404)
-      ? 'This invitation is invalid or has expired. Ask for a new one.'
+      ? t.invalidInvitation
       : describeError(join.error)
     : null;
 
   return (
     <FormScreen>
-      <Text style={styles.title}>Set up your family</Text>
-      <Text style={styles.section}>Start a new family</Text>
+      <Text style={styles.title}>{t.title}</Text>
+      <Text style={styles.section}>{t.newFamily}</Text>
       <TextField
-        label="Family name"
+        label={t.familyName}
         value={name}
         onChangeText={setName}
         maxLength={100}
       />
       <ErrorText message={create.error ? describeError(create.error) : null} />
       <Button
-        title="Create family"
+        title={t.create}
         onPress={() => create.mutate()}
         loading={create.isPending}
         disabled={!name.trim()}
       />
 
-      <Text style={styles.section}>Or join with an invitation</Text>
+      <Text style={styles.section}>{t.orJoin}</Text>
       <TextField
-        label="Invitation code"
+        label={t.invitationCode}
         value={token}
         onChangeText={setToken}
         autoCapitalize="none"
@@ -62,14 +64,14 @@ export function FamilySetupScreen() {
       />
       <ErrorText message={joinError} />
       <Button
-        title="Join family"
+        title={t.join}
         onPress={() => join.mutate()}
         loading={join.isPending}
         disabled={!token.trim()}
       />
 
       <Button
-        title="Sign out"
+        title={t.signOut}
         variant="secondary"
         onPress={() => void signOut()}
       />

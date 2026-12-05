@@ -5,6 +5,7 @@ import { Button } from '../../components/Button';
 import { ErrorView, LoadingView } from '../../components/Screen';
 import { colors, spacing } from '../../components/theme';
 import { useCurrentFamily, usePlaces } from '../../family/queries';
+import { useStrings } from '../../i18n';
 import type { PlacesStackParamList } from '../../navigation/types';
 import { describeError } from '../../utils/errors';
 
@@ -16,14 +17,16 @@ type Props = NativeStackScreenProps<PlacesStackParamList, 'PlacesList'>;
  * the parent tab navigator, which has no PlaceEditor screen.
  */
 export function AddPlaceButton({ onPress }: { onPress: () => void }) {
+  const t = useStrings();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8}>
-      <Text style={styles.headerAction}>Add</Text>
+      <Text style={styles.headerAction}>{t.places.add}</Text>
     </Pressable>
   );
 }
 
 export function PlacesScreen({ navigation }: Props) {
+  const t = useStrings();
   const { family } = useCurrentFamily();
   const places = usePlaces(family?.id);
 
@@ -48,12 +51,9 @@ export function PlacesScreen({ navigation }: Props) {
       onRefresh={() => void places.refetch()}
       ListEmptyComponent={
         <View style={styles.empty}>
-          <Text style={styles.emptyText}>
-            Add places like home or school to get alerts when family members
-            arrive or leave.
-          </Text>
+          <Text style={styles.emptyText}>{t.places.empty}</Text>
           <Button
-            title="Add a place"
+            title={t.places.addPlace}
             onPress={() => navigation.navigate('PlaceEditor', {})}
           />
         </View>
@@ -68,7 +68,7 @@ export function PlacesScreen({ navigation }: Props) {
         >
           <Text style={styles.name}>{item.name}</Text>
           <Text style={styles.meta}>
-            {Math.round(item.radiusMeters)} m radius
+            {t.places.radius(Math.round(item.radiusMeters))}
           </Text>
         </Pressable>
       )}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useStrings } from '../i18n';
 import { initials } from '../utils/format';
 import { colors } from './theme';
 
@@ -12,9 +13,10 @@ export function Avatar({
   size?: number;
   dimmed?: boolean;
 }) {
+  const t = useStrings();
   return (
     <View
-      accessibilityLabel={`${name} avatar`}
+      accessibilityLabel={t.common.avatar(name)}
       style={[
         styles.circle,
         { width: size, height: size, borderRadius: size / 2 },

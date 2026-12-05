@@ -9,12 +9,14 @@ import { ErrorText, FormScreen } from '../../components/Screen';
 import { ServerUrlField } from '../../components/ServerUrlField';
 import { TextField } from '../../components/TextField';
 import { colors, spacing } from '../../components/theme';
+import { useStrings } from '../../i18n';
 import type { AuthStackParamList } from '../../navigation/types';
 import { describeError, isHttpStatus } from '../../utils/errors';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export function LoginScreen({ navigation }: Props) {
+  const t = useStrings().login;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -25,18 +27,16 @@ export function LoginScreen({ navigation }: Props) {
 
   const error = login.error
     ? isHttpStatus(login.error, 401)
-      ? 'Incorrect email or password, or the account is temporarily locked.'
+      ? t.invalidCredentials
       : describeError(login.error)
     : null;
 
   return (
     <FormScreen>
       <Text style={styles.title}>FamilyNest</Text>
-      <Text style={styles.subtitle}>
-        Sign in to see your family on the map.
-      </Text>
+      <Text style={styles.subtitle}>{t.subtitle}</Text>
       <TextField
-        label="Email"
+        label={t.email}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -45,7 +45,7 @@ export function LoginScreen({ navigation }: Props) {
         textContentType="emailAddress"
       />
       <TextField
-        label="Password"
+        label={t.password}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -55,18 +55,18 @@ export function LoginScreen({ navigation }: Props) {
       />
       <ErrorText message={error} />
       <Button
-        title="Sign in"
+        title={t.signIn}
         onPress={() => login.mutate()}
         loading={login.isPending}
         disabled={!email.trim() || !password}
       />
       <Button
-        title="Create an account"
+        title={t.createAccount}
         variant="secondary"
         onPress={() => navigation.navigate('Register')}
       />
       <Button
-        title="Forgot password?"
+        title={t.forgotPassword}
         variant="secondary"
         onPress={() => navigation.navigate('ForgotPassword')}
       />

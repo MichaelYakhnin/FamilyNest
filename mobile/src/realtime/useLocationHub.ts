@@ -10,6 +10,7 @@ import type { Family, LatestLocation } from '../api/types';
 import { getValidAccessToken } from '../auth/session';
 import { queryClient, queryKeys } from '../queryClient';
 import { getServerUrl } from '../settings/settingsStore';
+import { getStrings } from '../i18n';
 import { memberName } from '../utils/format';
 import {
   applyLocationUpdate,
@@ -69,9 +70,10 @@ function registerHandlers(connection: HubConnection, familyId: string): void {
 
   connection.on('SOSActivated', (event: FamilyMemberEvent) => {
     if (event.familyId === familyId) {
+      const t = getStrings().alerts;
       Alert.alert(
-        'SOS alert',
-        `${findMemberName(familyId, event.userId)} needs help.`,
+        t.sosTitle,
+        t.sosMessage(findMemberName(familyId, event.userId)),
       );
     }
   });

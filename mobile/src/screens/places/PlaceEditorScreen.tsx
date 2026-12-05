@@ -20,6 +20,7 @@ import {
 import { placeApi } from '../../api/endpoints';
 import type { LatestLocation, Place } from '../../api/types';
 import { useAuthStore } from '../../auth/session';
+import { useStrings } from '../../i18n';
 import { Button } from '../../components/Button';
 import { ErrorText, KeyboardAwareView } from '../../components/Screen';
 import { TextField } from '../../components/TextField';
@@ -52,6 +53,7 @@ function initialCenter(
 
 export function PlaceEditorScreen({ route, navigation }: Props) {
   const { placeId } = route.params;
+  const t = useStrings();
   const { family } = useCurrentFamily();
   const familyId = family?.id ?? '';
   const userId = useAuthStore(state => state.userId);
@@ -69,8 +71,10 @@ export function PlaceEditorScreen({ route, navigation }: Props) {
   const center = useMemo(() => initialCenter(place, mine), [place, mine]);
 
   useEffect(() => {
-    navigation.setOptions({ title: placeId ? 'Edit place' : 'New place' });
-  }, [navigation, placeId]);
+    navigation.setOptions({
+      title: placeId ? t.nav.editPlace : t.nav.newPlace,
+    });
+  }, [navigation, placeId, t]);
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: queryKeys.places(familyId) });
@@ -103,12 +107,12 @@ export function PlaceEditorScreen({ route, navigation }: Props) {
 
   const confirmDelete = () =>
     Alert.alert(
-      'Delete place?',
-      `Alerts for "${place?.name ?? 'this place'}" will stop.`,
+      t.placeEditor.deleteTitle,
+      t.placeEditor.deleteMessage(place?.name),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t.common.cancel, style: 'cancel' },
         {
-          text: 'Delete',
+          text: t.placeEditor.deleteConfirm,
           style: 'destructive',
           onPress: () => remove.mutate(),
         },
@@ -148,14 +152,15 @@ export function PlaceEditorScreen({ route, navigation }: Props) {
         </GeoJSONSource>
         {coordinate && (
           <Marker id="place" lngLat={toLngLat(coordinate)} anchor="center">
-            <View style={styles.pin} accessibilityLabel="Place location" />
+            <View
+              style={styles.pin}
+              accessibilityLabel={t.placeEditor.pinLabel}
+            />
           </Marker>
         )}
       </MapLibreMap>
       <Text style={styles.hint}>
-        {coordinate
-          ? 'Drag to move the map. Tap to move the pin.'
-          : 'Drag to move the map. Tap to place the pin.'}
+        {coordinate ? t.placeEditor.hintMovePin : t.placeEditor.hintPlacePin}
       </Text>
 
       <ScrollView
@@ -164,13 +169,13 @@ export function PlaceEditorScreen({ route, navigation }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <TextField
-          label="Name"
+          label={t.placeEditor.name}
           value={name}
           onChangeText={setName}
           maxLength={100}
         />
         <TextField
-          label="Radius (meters)"
+          label={t.placeEditor.radius}
           value={radius}
           onChangeText={setRadius}
           keyboardType="numeric"
@@ -192,20 +197,20 @@ export function PlaceEditorScreen({ route, navigation }: Props) {
                   Number(radius) === preset && styles.presetTextActive,
                 ]}
               >
-                {preset} m
+                {t.placeEditor.meters(preset)}
               </Text>
             </Pressable>
           ))}
         </View>
         <ErrorText message={error} />
         <Button
-          title="Save place"
+          title={t.placeEditor.save}
           onPress={() => save.mutate()}
           loading={save.isPending}
         />
         {placeId && (
           <Button
-            title="Delete place"
+            title={t.placeEditor.delete}
             variant="danger"
             onPress={confirmDelete}
             loading={remove.isPending}

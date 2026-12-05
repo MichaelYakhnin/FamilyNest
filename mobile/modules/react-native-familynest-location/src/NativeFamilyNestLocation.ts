@@ -16,9 +16,10 @@ export interface Spec extends TurboModule {
   /**
    * Starts tracking; it keeps running after the app is closed and restarts
    * after a reboot. iOS asks for "Always" access here; Android expects the
-   * location permissions to be granted already.
+   * location permissions to be granted already. Android shows the title and
+   * text in its persistent notification; calling start again updates them.
    */
-  start(): Promise<void>;
+  start(notificationTitle: string, notificationText: string): Promise<void>;
   stop(): Promise<void>;
   isEnabled(): Promise<boolean>;
   /** iOS only. Android delivers locations to the headless task instead. */

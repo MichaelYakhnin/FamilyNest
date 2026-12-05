@@ -1,17 +1,18 @@
 import axios from 'axios';
 import type { ProblemDetails } from '../api/types';
+import { getStrings } from '../i18n';
 
 /** A short, user-facing description of a failed API call. */
 export function describeError(
   error: unknown,
-  fallback = 'Something went wrong.',
+  fallback = getStrings().common.somethingWentWrong,
 ): string {
   if (!axios.isAxiosError(error)) {
     return error instanceof Error && error.message ? error.message : fallback;
   }
 
   if (!error.response) {
-    return 'Cannot reach the server. Check your connection and the server URL in Settings.';
+    return getStrings().common.cannotReachServer;
   }
 
   const problem = error.response.data as ProblemDetails | undefined;
@@ -22,6 +23,7 @@ export function describeError(
     return fieldErrors.join('\n');
   }
 
+  // Server messages (validation, problem details) are in English.
   return problem?.detail ?? problem?.title ?? fallback;
 }
 

@@ -1,33 +1,35 @@
 import type { FamilyMember } from '../api/types';
+import { getLanguage, getStrings } from '../i18n';
 
-/** "just now", "5 min ago", "3 h ago", "2 d ago". */
+/** "just now", "5 min ago", "3 h ago", "2 d ago" in the UI language. */
 export function formatRelativeTime(
   isoTime: string,
   now: Date = new Date(),
 ): string {
+  const t = getStrings().time;
   const elapsedMs = now.getTime() - Date.parse(isoTime);
   if (Number.isNaN(elapsedMs)) {
-    return 'unknown';
+    return t.unknown;
   }
 
   const minutes = Math.floor(elapsedMs / 60_000);
   if (minutes < 1) {
-    return 'just now';
+    return t.justNow;
   }
   if (minutes < 60) {
-    return `${minutes} min ago`;
+    return t.minutesAgo(minutes);
   }
 
   const hours = Math.floor(minutes / 60);
   if (hours < 24) {
-    return `${hours} h ago`;
+    return t.hoursAgo(hours);
   }
 
-  return `${Math.floor(hours / 24)} d ago`;
+  return t.daysAgo(Math.floor(hours / 24));
 }
 
 export function formatTime(isoTime: string): string {
-  return new Date(isoTime).toLocaleTimeString([], {
+  return new Date(isoTime).toLocaleTimeString(getLanguage(), {
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -39,7 +41,7 @@ export function memberName(
 ): string {
   const email = member?.email?.trim();
   if (!email) {
-    return 'Family member';
+    return getStrings().common.familyMember;
   }
   return email.split('@')[0] || email;
 }

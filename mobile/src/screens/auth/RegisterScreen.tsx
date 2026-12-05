@@ -8,9 +8,12 @@ import { ErrorText, FormScreen } from '../../components/Screen';
 import { TextField } from '../../components/TextField';
 import { colors, spacing } from '../../components/theme';
 import { passwordProblems } from '../../auth/passwordPolicy';
+import { useStrings } from '../../i18n';
 import { describeError } from '../../utils/errors';
 
 export function RegisterScreen() {
+  const strings = useStrings();
+  const t = strings.register;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -24,9 +27,9 @@ export function RegisterScreen() {
   const submit = () => {
     const problems = passwordProblems(password);
     if (problems.length > 0) {
-      setLocalError(`Password needs ${problems.join(', ')}.`);
+      setLocalError(t.passwordNeeds(problems));
     } else if (password !== confirmation) {
-      setLocalError('Passwords do not match.');
+      setLocalError(t.passwordsDoNotMatch);
     } else {
       setLocalError(null);
       register.mutate();
@@ -35,12 +38,9 @@ export function RegisterScreen() {
 
   return (
     <FormScreen>
-      <Text style={styles.hint}>
-        Use at least 12 characters with upper and lower case letters, a digit
-        and a symbol.
-      </Text>
+      <Text style={styles.hint}>{t.hint}</Text>
       <TextField
-        label="Email"
+        label={strings.login.email}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -49,7 +49,7 @@ export function RegisterScreen() {
         textContentType="emailAddress"
       />
       <TextField
-        label="Password"
+        label={strings.login.password}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -57,7 +57,7 @@ export function RegisterScreen() {
         textContentType="newPassword"
       />
       <TextField
-        label="Confirm password"
+        label={t.confirmPassword}
         value={confirmation}
         onChangeText={setConfirmation}
         secureTextEntry
@@ -67,13 +67,11 @@ export function RegisterScreen() {
       <ErrorText
         message={
           localError ??
-          (register.error
-            ? describeError(register.error, 'Registration failed.')
-            : null)
+          (register.error ? describeError(register.error, t.failed) : null)
         }
       />
       <Button
-        title="Create account"
+        title={t.createAccount}
         onPress={submit}
         loading={register.isPending}
         disabled={!email.trim() || !password}

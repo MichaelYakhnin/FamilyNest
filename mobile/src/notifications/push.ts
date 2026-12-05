@@ -6,6 +6,7 @@ import { useAuthStore } from '../auth/session';
 import { openMemberDetails } from '../navigation/navigationRef';
 import { useSettingsStore } from '../settings/settingsStore';
 import { isHttpStatus } from '../utils/errors';
+import { getStrings } from '../i18n';
 
 const CHANNEL_ID = 'familynest-alerts';
 
@@ -43,7 +44,7 @@ export function handleNotification(notification: ReceivedNotification): void {
     const message =
       typeof notification.message === 'string'
         ? notification.message
-        : 'Family update';
+        : getStrings().notifications.fallbackMessage;
     PushNotification.localNotification({
       channelId: CHANNEL_ID,
       title: title ?? 'FamilyNest',
@@ -71,9 +72,9 @@ export function configurePushNotifications(): void {
   PushNotification.createChannel(
     {
       channelId: CHANNEL_ID,
-      channelName: 'Family alerts',
-      channelDescription:
-        'Place arrivals and departures, low battery and SOS alerts',
+      // Named in the device language at first start; Android keeps that name.
+      channelName: getStrings().notifications.channelName,
+      channelDescription: getStrings().notifications.channelDescription,
       importance: Importance.HIGH,
       vibrate: true,
     },

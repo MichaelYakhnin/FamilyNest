@@ -4,6 +4,7 @@ import { StyleSheet, Text } from 'react-native';
 import { Button } from '../../components/Button';
 import { FormScreen } from '../../components/Screen';
 import { colors, spacing } from '../../components/theme';
+import { useStrings } from '../../i18n';
 import type { AuthStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'ForgotPassword'>;
@@ -13,15 +14,12 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'ForgotPassword'>;
  * not implemented server-side), so this screen explains what to do instead.
  */
 export function ForgotPasswordScreen({ navigation }: Props) {
+  const t = useStrings().forgotPassword;
   return (
     <FormScreen>
-      <Text style={styles.title}>Reset your password</Text>
-      <Text style={styles.body}>
-        Password reset by email is not available on this server yet. Ask the
-        person who runs your FamilyNest server to help you recover your account,
-        or create a new account and join your family again with an invitation.
-      </Text>
-      <Button title="Back to sign in" onPress={() => navigation.goBack()} />
+      <Text style={styles.title}>{t.title}</Text>
+      <Text style={styles.body}>{t.body}</Text>
+      <Button title={t.back} onPress={() => navigation.goBack()} />
     </FormScreen>
   );
 }

@@ -15,7 +15,10 @@ function nativeModule() {
   return NativeFamilyNestLocation;
 }
 
-export const startLocationTracking = () => nativeModule().start();
+export const startLocationTracking = (notification: {
+  title: string;
+  text: string;
+}) => nativeModule().start(notification.title, notification.text);
 export const stopLocationTracking = () => nativeModule().stop();
 export const isLocationTrackingEnabled = () => nativeModule().isEnabled();
 

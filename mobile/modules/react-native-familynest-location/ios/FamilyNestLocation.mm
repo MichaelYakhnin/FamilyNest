@@ -66,8 +66,12 @@ RCT_EXPORT_MODULE(FamilyNestLocation)
   _lastDelivered = nil;
 }
 
-- (void)start:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+- (void)start:(NSString *)notificationTitle
+    notificationText:(NSString *)notificationText
+             resolve:(RCTPromiseResolveBlock)resolve
+              reject:(RCTPromiseRejectBlock)reject
 {
+  // iOS shows its own location indicator; the notification text is Android only.
   CLAuthorizationStatus status = _manager.authorizationStatus;
   if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
     reject(@"E_PERMISSION", @"Location permission is not granted.", nil);

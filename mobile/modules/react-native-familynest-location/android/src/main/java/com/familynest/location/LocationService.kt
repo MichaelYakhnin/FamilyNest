@@ -124,9 +124,10 @@ class LocationService : Service() {
       packageManager.getLaunchIntentForPackage(packageName)?.let {
         PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE)
       }
+    val (title, text) = TrackingState.notificationText(this)
     return NotificationCompat.Builder(this, CHANNEL_ID)
-      .setContentTitle("FamilyNest")
-      .setContentText("Sharing your location with your family")
+      .setContentTitle(title)
+      .setContentText(text)
       .setSmallIcon(applicationInfo.icon)
       .setOngoing(true)
       .setContentIntent(launch)

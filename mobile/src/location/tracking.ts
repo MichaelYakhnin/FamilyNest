@@ -10,6 +10,7 @@ import type { LocationSharing } from '../api/types';
 import { restoreSession, useAuthStore } from '../auth/session';
 import { queryClient, queryKeys } from '../queryClient';
 import { waitForSettings } from '../settings/settingsStore';
+import { getStrings } from '../i18n';
 import { isHttpStatus } from '../utils/errors';
 import { ensureLocationPermissions } from './permissions';
 import {
@@ -35,7 +36,8 @@ export async function startTracking(): Promise<void> {
   if (!(await isLocationTrackingEnabled())) {
     lastUploaded = null;
   }
-  await startLocationTracking();
+  const t = getStrings().notifications;
+  await startLocationTracking({ title: t.trackingTitle, text: t.trackingText });
 }
 
 export async function stopTracking(): Promise<void> {

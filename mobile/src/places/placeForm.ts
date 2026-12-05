@@ -1,4 +1,5 @@
 import type { PlaceInput } from '../api/types';
+import { getStrings } from '../i18n';
 
 export const RADIUS_PRESETS = [100, 200, 500];
 export const MAX_RADIUS_METERS = 50_000;
@@ -11,9 +12,10 @@ export interface PlaceDraft {
 
 /** Validates the editor's fields; returns the API payload or an error message. */
 export function validatePlaceDraft(draft: PlaceDraft): PlaceInput | string {
+  const t = getStrings().placeEditor;
   const name = draft.name.trim();
   if (name.length === 0 || name.length > 100) {
-    return 'Name must be between 1 and 100 characters.';
+    return t.nameInvalid;
   }
 
   const radiusMeters = Number(draft.radius.replace(',', '.'));
@@ -22,11 +24,11 @@ export function validatePlaceDraft(draft: PlaceDraft): PlaceInput | string {
     radiusMeters <= 0 ||
     radiusMeters > MAX_RADIUS_METERS
   ) {
-    return `Radius must be a positive number of meters, up to ${MAX_RADIUS_METERS}.`;
+    return t.radiusInvalid(MAX_RADIUS_METERS);
   }
 
   if (!draft.coordinate) {
-    return 'Tap the map to choose the place location.';
+    return t.locationMissing;
   }
 
   return { name, radiusMeters, ...draft.coordinate };

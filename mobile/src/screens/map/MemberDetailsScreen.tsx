@@ -22,6 +22,7 @@ import { trackLineStyle } from '../../map/layerStyles';
 import { MAP_STYLE_URL } from '../../map/mapStyle';
 import type { MapStackParamList } from '../../navigation/types';
 import { describeError } from '../../utils/errors';
+import { useStrings } from '../../i18n';
 import { formatRelativeTime, formatTime, memberName } from '../../utils/format';
 
 type Props = NativeStackScreenProps<MapStackParamList, 'MemberDetails'>;
@@ -30,10 +31,11 @@ const PADDING = { top: 30, right: 30, bottom: 30, left: 30 };
 
 export function MemberDetailsScreen({ route, navigation }: Props) {
   const { userId } = route.params;
+  const t = useStrings();
   const { family } = useCurrentFamily();
   const myId = useAuthStore(state => state.userId);
   const member = family?.members.find(item => item.userId === userId);
-  const name = userId === myId ? 'You' : memberName(member);
+  const name = userId === myId ? t.common.you : memberName(member);
   const latest = useLatestLocations(family?.id).data?.find(
     item => item.userId === userId,
   );
@@ -62,18 +64,18 @@ export function MemberDetailsScreen({ route, navigation }: Props) {
         <View style={styles.profileText}>
           <Text style={styles.name}>{name}</Text>
           {member?.isSharingPaused ? (
-            <Text style={styles.paused}>Location sharing paused</Text>
+            <Text style={styles.paused}>{t.member.sharingPaused}</Text>
           ) : lastPoint ? (
             <>
               <Text style={styles.detail}>
-                Battery {lastPoint.batteryLevel}%
+                {t.member.battery(lastPoint.batteryLevel)}
               </Text>
               <Text style={styles.detail}>
-                Last update {formatRelativeTime(lastPoint.recordedAt)}
+                {t.member.lastUpdate(formatRelativeTime(lastPoint.recordedAt))}
               </Text>
             </>
           ) : (
-            <Text style={styles.detail}>No location shared yet</Text>
+            <Text style={styles.detail}>{t.member.noLocation}</Text>
           )}
         </View>
       </View>
@@ -94,13 +96,13 @@ export function MemberDetailsScreen({ route, navigation }: Props) {
           <Marker id="latest" lngLat={toLngLat(timeline[0])} anchor="center">
             <View
               style={styles.latestDot}
-              accessibilityLabel="Latest location"
+              accessibilityLabel={t.member.latestLocation}
             />
           </Marker>
         </MapLibreMap>
       )}
 
-      <Text style={styles.section}>Timeline · last 24 hours</Text>
+      <Text style={styles.section}>{t.member.timeline}</Text>
     </View>
   );
 
@@ -126,7 +128,7 @@ export function MemberDetailsScreen({ route, navigation }: Props) {
         data={timeline}
         keyExtractor={(item, index) => `${item.recordedAt}-${index}`}
         ListEmptyComponent={
-          <Text style={styles.empty}>No locations in the last 24 hours.</Text>
+          <Text style={styles.empty}>{t.member.noHistory}</Text>
         }
         renderItem={({ item }) => (
           <View style={styles.row}>
@@ -136,7 +138,10 @@ export function MemberDetailsScreen({ route, navigation }: Props) {
                 {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
               </Text>
               <Text style={styles.meta}>
-                ±{Math.round(item.accuracy)} m · Battery {item.batteryLevel}%
+                {t.member.accuracyAndBattery(
+                  Math.round(item.accuracy),
+                  item.batteryLevel,
+                )}
               </Text>
             </View>
           </View>

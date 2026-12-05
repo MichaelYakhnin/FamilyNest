@@ -1,16 +1,18 @@
 import { Alert, PermissionsAndroid, Platform } from 'react-native';
+import { getStrings } from '../i18n';
 
 const { PERMISSIONS, RESULTS } = PermissionsAndroid;
 let askedForBackground = false;
 
 function confirm(title: string, message: string): Promise<boolean> {
+  const t = getStrings().permissions;
   return new Promise(resolve =>
     Alert.alert(
       title,
       message,
       [
-        { text: 'Not now', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'Continue', onPress: () => resolve(true) },
+        { text: t.notNow, style: 'cancel', onPress: () => resolve(false) },
+        { text: t.continue, onPress: () => resolve(true) },
       ],
       { cancelable: false },
     ),
@@ -45,10 +47,8 @@ export async function ensureLocationPermissions(): Promise<boolean> {
     !(await PermissionsAndroid.check(PERMISSIONS.ACCESS_BACKGROUND_LOCATION))
   ) {
     askedForBackground = true;
-    const proceed = await confirm(
-      'Allow FamilyNest to access your location all the time?',
-      'FamilyNest shares your location with your family even when the app is closed, so they can see where you are and get place alerts. On the next screen, choose "Allow all the time".',
-    );
+    const t = getStrings().permissions;
+    const proceed = await confirm(t.backgroundTitle, t.backgroundMessage);
     if (proceed) {
       await PermissionsAndroid.request(PERMISSIONS.ACCESS_BACKGROUND_LOCATION);
     }

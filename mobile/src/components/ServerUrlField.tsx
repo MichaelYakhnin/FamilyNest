@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useStrings } from '../i18n';
 import { normalizeServerUrl } from '../settings/serverUrl';
 import { useSettingsStore } from '../settings/settingsStore';
 import { Button } from './Button';
@@ -13,6 +14,8 @@ interface ServerUrlFieldProps {
 }
 
 export function ServerUrlField({ confirmChange }: ServerUrlFieldProps) {
+  const strings = useStrings();
+  const t = strings.server;
   const serverUrl = useSettingsStore(state => state.serverUrl);
   const setServerUrl = useSettingsStore(state => state.setServerUrl);
   const [editing, setEditing] = useState(false);
@@ -22,7 +25,7 @@ export function ServerUrlField({ confirmChange }: ServerUrlFieldProps) {
   const save = async () => {
     const normalized = normalizeServerUrl(value);
     if (!normalized) {
-      setError('Enter a URL starting with http:// or https://');
+      setError(t.invalid);
       return;
     }
     if (
@@ -42,13 +45,13 @@ export function ServerUrlField({ confirmChange }: ServerUrlFieldProps) {
     return (
       <View style={styles.row}>
         <View style={styles.flex}>
-          <Text style={styles.label}>Server</Text>
+          <Text style={styles.label}>{t.label}</Text>
           <Text style={styles.value} numberOfLines={1}>
             {serverUrl}
           </Text>
         </View>
         <Button
-          title="Change"
+          title={t.change}
           variant="secondary"
           onPress={() => {
             setValue(serverUrl);
@@ -62,7 +65,7 @@ export function ServerUrlField({ confirmChange }: ServerUrlFieldProps) {
   return (
     <View>
       <TextField
-        label="Server URL"
+        label={t.url}
         value={value}
         onChangeText={setValue}
         autoCapitalize="none"
@@ -71,9 +74,9 @@ export function ServerUrlField({ confirmChange }: ServerUrlFieldProps) {
         placeholder="https://familynest.example.com"
       />
       <ErrorText message={error} />
-      <Button title="Save server" onPress={() => void save()} />
+      <Button title={t.save} onPress={() => void save()} />
       <Button
-        title="Cancel"
+        title={strings.common.cancel}
         variant="secondary"
         onPress={() => setEditing(false)}
       />

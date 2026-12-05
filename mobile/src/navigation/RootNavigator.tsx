@@ -10,6 +10,7 @@ import { useAuthStore } from '../auth/session';
 import { ErrorView, LoadingView } from '../components/Screen';
 import { colors } from '../components/theme';
 import { useCurrentFamily } from '../family/queries';
+import { getStrings, useStrings } from '../i18n';
 import { useTrackingLifecycle } from '../location/useTrackingLifecycle';
 import { enablePushNotifications } from '../notifications/push';
 import { useLocationHub } from '../realtime/useLocationHub';
@@ -38,6 +39,7 @@ const PlacesStack = createNativeStackNavigator<PlacesStackParamList>();
 const Tabs = createBottomTabNavigator<AppTabParamList>();
 
 function AuthNavigator() {
+  const t = useStrings().nav;
   return (
     <AuthStack.Navigator>
       <AuthStack.Screen
@@ -48,24 +50,25 @@ function AuthNavigator() {
       <AuthStack.Screen
         name="Register"
         component={RegisterScreen}
-        options={{ title: 'Create account' }}
+        options={{ title: t.createAccount }}
       />
       <AuthStack.Screen
         name="ForgotPassword"
         component={ForgotPasswordScreen}
-        options={{ title: 'Forgot password' }}
+        options={{ title: t.forgotPassword }}
       />
     </AuthStack.Navigator>
   );
 }
 
 function MapNavigator() {
+  const t = useStrings().nav;
   return (
     <MapStack.Navigator>
       <MapStack.Screen
         name="MapHome"
         component={MapScreen}
-        options={{ title: 'Family map' }}
+        options={{ title: t.familyMap }}
       />
       <MapStack.Screen name="MemberDetails" component={MemberDetailsScreen} />
     </MapStack.Navigator>
@@ -73,16 +76,18 @@ function MapNavigator() {
 }
 
 // Module level, so the header button is not a component created during render.
+// PlacesNavigator re-renders on a language change, which re-reads the title.
 const placesListOptions = ({
   navigation,
 }: NativeStackScreenProps<PlacesStackParamList, 'PlacesList'>) => ({
-  title: 'Places',
+  title: getStrings().nav.places,
   headerRight: () => (
     <AddPlaceButton onPress={() => navigation.navigate('PlaceEditor', {})} />
   ),
 });
 
 function PlacesNavigator() {
+  useStrings();
   return (
     <PlacesStack.Navigator>
       <PlacesStack.Screen
@@ -114,22 +119,31 @@ function AppTabs({ familyId }: { familyId: string }) {
     flushPendingNavigation();
   }, []);
 
+  const t = useStrings().nav;
   return (
     <Tabs.Navigator screenOptions={{ tabBarActiveTintColor: colors.primary }}>
       <Tabs.Screen
         name="Map"
         component={MapNavigator}
-        options={{ headerShown: false, tabBarIcon: tabIcon('◉') }}
+        options={{
+          title: t.map,
+          headerShown: false,
+          tabBarIcon: tabIcon('◉'),
+        }}
       />
       <Tabs.Screen
         name="Places"
         component={PlacesNavigator}
-        options={{ headerShown: false, tabBarIcon: tabIcon('⌂') }}
+        options={{
+          title: t.places,
+          headerShown: false,
+          tabBarIcon: tabIcon('⌂'),
+        }}
       />
       <Tabs.Screen
         name="Settings"
         component={SettingsScreen}
-        options={{ tabBarIcon: tabIcon('⚙') }}
+        options={{ title: t.settings, tabBarIcon: tabIcon('⚙') }}
       />
     </Tabs.Navigator>
   );

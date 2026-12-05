@@ -1,6 +1,14 @@
 import { useMutation } from '@tanstack/react-query';
 import React, { useState } from 'react';
-import { Alert, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Alert,
+  Pressable,
+  Share,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { familyApi, locationApi } from '../../api/endpoints';
 import type { LocationSharing } from '../../api/types';
 import { signOut } from '../../auth/signOut';
@@ -9,6 +17,7 @@ import { ErrorText, FormScreen } from '../../components/Screen';
 import { ServerUrlField } from '../../components/ServerUrlField';
 import { colors, spacing } from '../../components/theme';
 import { useCurrentFamily, useLocationSharing } from '../../family/queries';
+import { getStrings, LANGUAGES, useStrings } from '../../i18n';
 import {
   disablePushNotifications,
   enablePushNotifications,
@@ -20,7 +29,11 @@ import { describeError } from '../../utils/errors';
 const confirm = (title: string, message: string, action: string) =>
   new Promise<boolean>(resolve =>
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      {
+        text: getStrings().common.cancel,
+        style: 'cancel',
+        onPress: () => resolve(false),
+      },
       { text: action, style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
@@ -55,7 +68,39 @@ function SettingRow({
   );
 }
 
+/** One button per language, each labeled in its own language. */
+function LanguagePicker() {
+  const language = useSettingsStore(state => state.language);
+  const setLanguage = useSettingsStore(state => state.setLanguage);
+  return (
+    <View style={styles.languages} accessibilityRole="radiogroup">
+      {LANGUAGES.map(option => {
+        const selected = option.code === language;
+        return (
+          <Pressable
+            key={option.code}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            onPress={() => setLanguage(option.code)}
+            style={[styles.languageOption, selected && styles.languageActive]}
+          >
+            <Text
+              style={[
+                styles.languageText,
+                selected && styles.languageTextActive,
+              ]}
+            >
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export function SettingsScreen() {
+  const t = useStrings().settings;
   const { family } = useCurrentFamily();
   const sharing = useLocationSharing();
   const notificationsEnabled = useSettingsStore(
@@ -76,9 +121,7 @@ export function SettingsScreen() {
       if (!enabled) {
         await disablePushNotifications();
       } else if (!(await enablePushNotifications())) {
-        throw new Error(
-          'Allow notifications for FamilyNest in your device settings.',
-        );
+        throw new Error(t.allowNotifications);
       }
     },
     onError: err => setError(describeError(err)),
@@ -88,18 +131,16 @@ export function SettingsScreen() {
     mutationFn: () => familyApi.invite(family!.id),
     onSuccess: invitation =>
       void Share.share({
-        message:
-          `Join "${family?.name}" on FamilyNest with this invitation code ` +
-          `(valid for 72 hours):\n\n${invitation.token}`,
+        message: t.inviteMessage(family?.name, invitation.token),
       }),
     onError: err => setError(describeError(err)),
   });
 
   const confirmServerChange = (url: string) =>
     confirm(
-      'Change server?',
-      `You will be signed out and connect to ${url}.`,
-      'Change',
+      t.changeServerTitle,
+      t.changeServerMessage(url),
+      t.changeServerConfirm,
     ).then(async confirmed => {
       if (confirmed) {
         await signOut();
@@ -108,13 +149,7 @@ export function SettingsScreen() {
     });
 
   const confirmSignOut = async () => {
-    if (
-      await confirm(
-        'Sign out?',
-        'Location sharing stops on this device.',
-        'Sign out',
-      )
-    ) {
+    if (await confirm(t.signOutTitle, t.signOutMessage, t.signOut)) {
       await signOut();
     }
   };
@@ -127,14 +162,10 @@ export function SettingsScreen() {
 
   return (
     <FormScreen>
-      <Text style={styles.section}>Location</Text>
+      <Text style={styles.section}>{t.location}</Text>
       <SettingRow
-        label="Share my location"
-        description={
-          shareLocation
-            ? `${family?.name ?? 'Your family'} can see where you are.`
-            : 'Your family sees that you paused sharing.'
-        }
+        label={t.shareLocation}
+        description={shareLocation ? t.sharingOn(family?.name) : t.sharingOff}
         value={shareLocation}
         onValueChange={value => {
           setError(null);
@@ -143,10 +174,10 @@ export function SettingsScreen() {
         disabled={!sharing.data || setSharing.isPending}
       />
 
-      <Text style={styles.section}>Notifications</Text>
+      <Text style={styles.section}>{t.notifications}</Text>
       <SettingRow
-        label="Family alerts"
-        description="Place arrivals and departures, low battery and SOS alerts."
+        label={t.familyAlerts}
+        description={t.familyAlertsDescription}
         value={
           setNotifications.isPending
             ? !!setNotifications.variables
@@ -159,23 +190,26 @@ export function SettingsScreen() {
         disabled={setNotifications.isPending}
       />
 
-      <Text style={styles.section}>Family</Text>
+      <Text style={styles.section}>{t.family}</Text>
       <Text style={styles.familyName}>{family?.name}</Text>
       <Button
-        title="Invite a family member"
+        title={t.invite}
         variant="secondary"
         onPress={() => invite.mutate()}
         loading={invite.isPending}
         disabled={!family}
       />
 
-      <Text style={styles.section}>Server</Text>
+      <Text style={styles.section}>{t.language}</Text>
+      <LanguagePicker />
+
+      <Text style={styles.section}>{t.server}</Text>
       <ServerUrlField confirmChange={confirmServerChange} />
 
       <ErrorText message={error} />
       <View style={styles.signOut}>
         <Button
-          title="Sign out"
+          title={t.signOut}
           variant="danger"
           onPress={() => void confirmSignOut()}
         />
@@ -199,4 +233,19 @@ const styles = StyleSheet.create({
   rowDescription: { color: colors.muted, marginTop: 2 },
   familyName: { fontSize: 16, color: colors.text, marginBottom: spacing.sm },
   signOut: { marginTop: spacing.lg },
+  languages: { flexDirection: 'row', gap: spacing.sm },
+  languageOption: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    backgroundColor: colors.surface,
+  },
+  languageActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  languageText: { color: colors.text, fontSize: 15 },
+  languageTextActive: { color: colors.primaryText },
 });

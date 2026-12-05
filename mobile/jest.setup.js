@@ -27,3 +27,8 @@ jest.mock('react-native-keychain', () => {
     ),
   };
 });
+
+// Tests assert English text regardless of the machine's locale.
+require('./src/settings/settingsStore').useSettingsStore.setState({
+  language: 'en',
+});

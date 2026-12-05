@@ -38,6 +38,10 @@ function registerHandlers(connection: HubConnection, familyId: string): void {
       queryKeys.latest(familyId),
       current => applyLocationUpdate(current, event),
     );
+    // Refetches the member's timeline only while it is on screen.
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.history(familyId, event.userId),
+    });
     // A location from a paused member means they resumed sharing.
     queryClient.setQueryData<Family[]>(queryKeys.families, families =>
       setMemberPaused(families, familyId, event.userId, false),

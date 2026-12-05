@@ -32,6 +32,27 @@ const PADDING = { top: 80, right: 60, bottom: 80, left: 60 };
 
 export function MapScreen({ navigation }: Props) {
   const { family } = useCurrentFamily();
+  const latest = useLatestLocations(family?.id);
+
+  if (latest.isPending && !!family) {
+    return <LoadingView />;
+  }
+  if (latest.isError && !latest.data) {
+    return (
+      <ErrorView
+        message={describeError(latest.error)}
+        onRetry={() => void latest.refetch()}
+      />
+    );
+  }
+
+  // Mount the map only once locations are known, so its first camera
+  // position can frame the family.
+  return <FamilyMap navigation={navigation} />;
+}
+
+function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
+  const { family } = useCurrentFamily();
   const userId = useAuthStore(state => state.userId);
   const latest = useLatestLocations(family?.id);
   const places = usePlaces(family?.id);
@@ -50,8 +71,8 @@ export function MapScreen({ navigation }: Props) {
     [places.data],
   );
 
-  // Frame everyone once: at mount when locations are already loaded,
-  // otherwise when the first locations arrive.
+  // Frame everyone once: at mount when locations are known, otherwise
+  // when the first locations arrive (e.g. a family with no readings yet).
   const [initialBounds] = useState(() => boundsOf(latest.data ?? []));
   const fitted = useRef(initialBounds !== null);
   useEffect(() => {
@@ -62,18 +83,6 @@ export function MapScreen({ navigation }: Props) {
     fitted.current = true;
     cameraRef.current?.fitBounds(bounds, { padding: PADDING, duration: 0 });
   }, [latest.data]);
-
-  if (latest.isPending && !!family) {
-    return <LoadingView />;
-  }
-  if (latest.isError && !latest.data) {
-    return (
-      <ErrorView
-        message={describeError(latest.error)}
-        onRetry={() => void latest.refetch()}
-      />
-    );
-  }
 
   return (
     <View style={styles.flex}>
@@ -99,8 +108,8 @@ export function MapScreen({ navigation }: Props) {
         <NativeUserLocation />
 
         <GeoJSONSource id="places" data={placeShapes}>
-          <Layer type="fill" id="places-fill" style={placeFill} />
-          <Layer type="line" id="places-outline" style={placeOutline} />
+          <Layer type="fill" id="places-fill" {...placeFill} />
+          <Layer type="line" id="places-outline" {...placeOutline} />
         </GeoJSONSource>
 
         {latest.data?.map(location => {

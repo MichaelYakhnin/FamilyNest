@@ -141,8 +141,8 @@ export function PlaceEditorScreen({ route, navigation }: Props) {
         <Camera initialViewState={{ center: toLngLat(center), zoom: 14 }} />
         <NativeUserLocation />
         <GeoJSONSource id="place-radius" data={radiusShape}>
-          <Layer type="fill" id="place-radius-fill" style={placeFillSelected} />
-          <Layer type="line" id="place-radius-outline" style={placeOutline} />
+          <Layer type="fill" id="place-radius-fill" {...placeFillSelected} />
+          <Layer type="line" id="place-radius-outline" {...placeOutline} />
         </GeoJSONSource>
         {coordinate && (
           <Marker id="place" lngLat={toLngLat(coordinate)} anchor="center">

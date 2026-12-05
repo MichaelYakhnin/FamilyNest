@@ -89,7 +89,7 @@ export function MemberDetailsScreen({ route, navigation }: Props) {
             initialViewState={{ bounds: trackBounds, padding: PADDING }}
           />
           <GeoJSONSource id="track" data={trackLine}>
-            <Layer type="line" id="track-line" style={trackLineStyle} />
+            <Layer type="line" id="track-line" {...trackLineStyle} />
           </GeoJSONSource>
           <Marker id="latest" lngLat={toLngLat(timeline[0])} anchor="center">
             <View

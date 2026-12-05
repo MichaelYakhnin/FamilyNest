@@ -2,10 +2,12 @@
 // Seeds a local FamilyNest server with a sample family for trying the app.
 // Uses only the public API, so it is safe to run repeatedly.
 //
-//   node scripts/seed-sample-data.mjs [--live] [--url http://localhost:8080]
+//   node scripts/seed-sample-data.mjs [--live] [--url http://localhost:3000]
 //
 // --live keeps moving one member every few seconds (realtime map updates).
-// Environment: FAMILYNEST_URL, SEED_PASSWORD. For local development only.
+// Environment: FAMILYNEST_URL, SEED_PASSWORD. For local development only:
+// the Cloudflare tunnel publishes localhost:3000, so stop it first with
+// `docker compose stop cloudflared-map`.
 
 const args = process.argv.slice(2);
 const argValue = (name) => {
@@ -16,8 +18,17 @@ const argValue = (name) => {
 const BASE_URL = (
   argValue("--url") ??
   process.env.FAMILYNEST_URL ??
-  "http://localhost:8080"
+  "http://localhost:3000"
 ).replace(/\/+$/, "");
+// The sample accounts have a well-known password: never create them on a
+// server reachable from the internet.
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]", "10.0.2.2"];
+if (!LOCAL_HOSTS.includes(new URL(BASE_URL).hostname)) {
+  console.error(
+    `Refusing to seed ${BASE_URL}: sample data is for local servers only.`
+  );
+  process.exit(1);
+}
 const PASSWORD = process.env.SEED_PASSWORD ?? "FamilyNest!2026";
 const LIVE = args.includes("--live");
 const FAMILY_NAME = "The Nest";

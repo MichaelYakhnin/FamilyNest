@@ -1,8 +1,8 @@
 import { Platform } from 'react-native';
 
-/** Default API address for a local development stack (Nginx on port 8080). */
+/** Default API address for a local development stack (Nginx on port 3000). */
 export const DEFAULT_SERVER_URL =
-  Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080';
+  Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
 
 /**
  * Normalizes a user-entered server URL to `scheme://host[:port][/path]`

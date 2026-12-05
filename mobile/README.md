@@ -15,7 +15,7 @@ npm run lint
 ```
 
 The app asks for the server URL on the sign-in screen. Defaults: Android
-emulator `http://10.0.2.2:8080`, iOS simulator `http://localhost:8080`
+emulator `http://10.0.2.2:3000`, iOS simulator `http://localhost:3000`
 (the Docker Compose stack's Nginx port).
 
 ## Maps

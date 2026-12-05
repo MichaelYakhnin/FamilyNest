@@ -1,10 +1,13 @@
 # Local Docker Compose
 
-From the repository root, copy `.env.example` to `.env` and set both values:
+From the repository root, copy `.env.example` to `.env` and set these values:
 
 - `POSTGRES_PASSWORD`: a strong password without semicolons, quotes, or newlines
   (it is embedded in an Npgsql connection string).
 - `JWT_SIGNING_KEY`: a random secret of at least 32 UTF-8 bytes.
+- `CLOUDFLARE_TUNNEL_TOKEN`: the token of the Cloudflare tunnel that publishes
+  the API. The `cloudflared-map` service uses host networking, so point the
+  tunnel's public hostname at `http://localhost:3000`.
 
 Do not commit `.env`. Start the stack with `docker compose up --build -d` and stop
 it with `docker compose down`. The migration service waits for PostgreSQL and
@@ -27,9 +30,11 @@ remove their test data when finished.
 
 Local URLs:
 
-- API through Nginx: `http://localhost:8080`; development OpenAPI:
-  `http://localhost:8080/openapi/v1.json`; interactive API reference:
-  `http://localhost:8080/scalar/v1`
+- API through Nginx: `http://localhost:3000`, and publicly through the
+  Cloudflare tunnel. With `ASPNETCORE_ENVIRONMENT=Development` in `.env` also
+  the OpenAPI document `http://localhost:3000/openapi/v1.json` and the
+  interactive API reference `http://localhost:3000/scalar/v1`. The API runs in
+  Production by default because the tunnel makes it public.
 - Seq: `http://localhost:5341`
 - PostgreSQL: `localhost:5432`, database and user `familynest`
 

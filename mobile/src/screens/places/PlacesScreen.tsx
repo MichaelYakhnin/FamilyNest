@@ -1,8 +1,4 @@
-import { useNavigation } from '@react-navigation/native';
-import type {
-  NativeStackNavigationProp,
-  NativeStackScreenProps,
-} from '@react-navigation/native-stack';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
@@ -14,18 +10,14 @@ import { describeError } from '../../utils/errors';
 
 type Props = NativeStackScreenProps<PlacesStackParamList, 'PlacesList'>;
 
-/** Header button that opens the editor for a new place. */
-export function AddPlaceButton() {
-  const navigation =
-    useNavigation<
-      NativeStackNavigationProp<PlacesStackParamList, 'PlacesList'>
-    >();
+/**
+ * Header button that opens the editor for a new place. Takes `onPress` from
+ * the screen options: inside a native-stack header, useNavigation() returns
+ * the parent tab navigator, which has no PlaceEditor screen.
+ */
+export function AddPlaceButton({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => navigation.navigate('PlaceEditor', {})}
-      hitSlop={8}
-    >
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8}>
       <Text style={styles.headerAction}>Add</Text>
     </Pressable>
   );

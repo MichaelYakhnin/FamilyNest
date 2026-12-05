@@ -1,6 +1,9 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  createNativeStackNavigator,
+  type NativeStackScreenProps,
+} from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { useAuthStore } from '../auth/session';
@@ -69,13 +72,23 @@ function MapNavigator() {
   );
 }
 
+// Module level, so the header button is not a component created during render.
+const placesListOptions = ({
+  navigation,
+}: NativeStackScreenProps<PlacesStackParamList, 'PlacesList'>) => ({
+  title: 'Places',
+  headerRight: () => (
+    <AddPlaceButton onPress={() => navigation.navigate('PlaceEditor', {})} />
+  ),
+});
+
 function PlacesNavigator() {
   return (
     <PlacesStack.Navigator>
       <PlacesStack.Screen
         name="PlacesList"
         component={PlacesScreen}
-        options={{ title: 'Places', headerRight: AddPlaceButton }}
+        options={placesListOptions}
       />
       <PlacesStack.Screen name="PlaceEditor" component={PlaceEditorScreen} />
     </PlacesStack.Navigator>

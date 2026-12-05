@@ -81,7 +81,11 @@ services:
       - seq-data:/data
     restart: unless-stopped
 
+  # Runs only where COMPOSE_PROFILES=tunnel is set in .env (the server).
+  # Never run it on two machines: Cloudflare would split requests between
+  # their separate databases.
   cloudflared-map:
+    profiles: ["tunnel"]
     image: cloudflare/cloudflared:latest
     container_name: cloudflared-map
     command: tunnel run

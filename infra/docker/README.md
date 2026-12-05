@@ -7,7 +7,9 @@ From the repository root, copy `.env.example` to `.env` and set these values:
 - `JWT_SIGNING_KEY`: a random secret of at least 32 UTF-8 bytes.
 - `CLOUDFLARE_TUNNEL_TOKEN`: the token of the Cloudflare tunnel that publishes
   the API. The `cloudflared-map` service uses host networking, so point the
-  tunnel's public hostname at `http://localhost:3000`.
+  tunnel's public hostname at `http://localhost:3000`. It starts only with
+  `COMPOSE_PROFILES=tunnel` in `.env`; enable that on one machine only, or
+  Cloudflare splits requests between machines with separate databases.
 
 Do not commit `.env`. Start the stack with `docker compose up --build -d` and stop
 it with `docker compose down`. The migration service waits for PostgreSQL and

@@ -6,7 +6,6 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -20,11 +19,6 @@
       android:theme="@style/AppTheme"
       android:usesCleartextTraffic="${usesCleartextTraffic}"
       android:supportsRtl="true">
-      <!-- Required for release builds only; debug builds work without a license. -->
-      <meta-data
-        android:name="com.transistorsoft.locationmanager.license"
-        android:value="${backgroundGeolocationLicense}" />
-
       <!-- react-native-push-notification: JS shows foreground alerts itself. -->
       <meta-data
         android:name="com.dieam.reactnativepushnotification.notification_foreground"

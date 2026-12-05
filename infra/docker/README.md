@@ -1,11 +1,10 @@
 # Local Docker Compose
 
-From the repository root, copy `.env.example` to `.env` and set all three values:
+From the repository root, copy `.env.example` to `.env` and set both values:
 
 - `POSTGRES_PASSWORD`: a strong password without semicolons, quotes, or newlines
   (it is embedded in an Npgsql connection string).
 - `JWT_SIGNING_KEY`: a random secret of at least 32 UTF-8 bytes.
-- `GRAFANA_ADMIN_PASSWORD`: a strong Grafana administrator password.
 
 Do not commit `.env`. Start the stack with `docker compose up --build -d` and stop
 it with `docker compose down`. The migration service waits for PostgreSQL and
@@ -32,15 +31,13 @@ Local URLs:
   `http://localhost:8080/openapi/v1.json`; interactive API reference:
   `http://localhost:8080/scalar/v1`
 - Seq: `http://localhost:5341`
-- Prometheus: `http://localhost:9090`
-- Grafana: `http://localhost:3000` (user `admin`)
 - PostgreSQL: `localhost:5432`, database and user `familynest`
 
 Ports are bound to loopback. This is a local development configuration: Nginx
 uses HTTP, Seq has no authentication configured, and no TLS is provided. Do not
-expose it directly to the internet. Redis, Seq, and Prometheus are provisioned
-but the API does not yet publish to them; Prometheus currently scrapes only
-itself. Configure telemetry and production security separately.
+expose it directly to the internet. Redis and Seq are provisioned
+but the API does not yet publish to them. Configure telemetry and production
+security separately.
 
 In the interactive API reference, sign in through `POST /api/v1/auth/login`,
 then use its **Authorize** control with the returned access token to call

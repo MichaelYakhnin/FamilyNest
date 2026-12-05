@@ -26,13 +26,20 @@ provider or self-hosted tiles, change `MAP_STYLE_URL` to any MapLibre style.
 
 ## Background location
 
-`react-native-background-geolocation` uploads a location when the device
-moved more than 50 m or 5 minutes passed (`src/location/uploadPolicy.ts`).
-Android runs a foreground service; iOS uses the `location` background mode.
+Tracking uses our own native module, `modules/react-native-familynest-location`
+(free, no license key):
 
-Debug builds need no license. Release builds need a Transistor Software
-license: set `FAMILYNEST_BACKGROUND_GEOLOCATION_LICENSE` in
-`~/.gradle/gradle.properties` for Android (iOS: see the plugin docs).
+- Android: a foreground service (persistent "Sharing your location"
+  notification) gets a fused location about every minute. Each location runs
+  the JS headless task `FamilyNestLocation`, also after the app was swiped
+  away. Tracking restarts after a reboot or app update if it was on.
+- iOS: Core Location in the `location` background mode. Significant-change
+  monitoring relaunches the app after it was terminated.
+
+`src/location/tracking.ts` uploads a location when the device moved more than
+50 m or 5 minutes passed (`src/location/uploadPolicy.ts`). Android asks for
+"Allow all the time" from `src/location/permissions.ts`; iOS asks when
+tracking starts. The iOS code has not been built yet (no Mac available).
 
 ## Push notifications
 
@@ -45,5 +52,4 @@ matching the API's FCM/APNs providers.
   entitlement uses `aps-environment = development`; use `production` for
   App Store/TestFlight builds (and `APNS_USE_SANDBOX=false` on the server).
 
-Never commit `google-services.json`, `GoogleService-Info.plist` or license
-keys; they are listed in `.gitignore`.
+Never commit `google-services.json` or `GoogleService-Info.plist`; they are listed in `.gitignore`.

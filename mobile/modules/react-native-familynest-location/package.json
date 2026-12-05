@@ -1,0 +1,26 @@
+{
+  "name": "react-native-familynest-location",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Background location tracking for FamilyNest (Android foreground service, iOS Core Location).",
+  "license": "UNLICENSED",
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "react-native": "*"
+  },
+  "codegenConfig": {
+    "name": "FamilyNestLocationSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.familynest.location"
+    },
+    "ios": {
+      "modulesProvider": {
+        "FamilyNestLocation": "FamilyNestLocation"
+      }
+    }
+  }
+}

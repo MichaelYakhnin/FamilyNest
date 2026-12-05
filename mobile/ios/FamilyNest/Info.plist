@@ -38,19 +38,10 @@
 	<string>FamilyNest shows your location to your family on the map.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>FamilyNest shares your location with your family in the background, including place arrivals and departures.</string>
-	<key>NSMotionUsageDescription</key>
-	<string>FamilyNest uses motion detection to save battery while sharing your location.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
-		<string>fetch</string>
-		<string>processing</string>
 		<string>remote-notification</string>
-	</array>
-	<key>BGTaskSchedulerPermittedIdentifiers</key>
-	<array>
-		<string>com.transistorsoft.fetch</string>
-		<string>com.transistorsoft.customtask</string>
 	</array>
 	<key>RCTNewArchEnabled</key>
 	<true/>

@@ -92,10 +92,6 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
-        // Set in ~/.gradle/gradle.properties or with -P; never commit keys.
-        manifestPlaceholders = [
-            backgroundGeolocationLicense: project.findProperty("FAMILYNEST_BACKGROUND_GEOLOCATION_LICENSE") ?: "UNDEFINED"
-        ]
     }
     signingConfigs {
         debug {

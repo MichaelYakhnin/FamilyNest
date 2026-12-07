@@ -1,4 +1,5 @@
 import type { Feature, FeatureCollection, LineString, Polygon } from 'geojson';
+import { distanceMeters } from '../location/uploadPolicy';
 
 export interface Coordinate {
   latitude: number;
@@ -93,4 +94,26 @@ export function lineFeature(points: Coordinate[]): Feature<LineString> {
     properties: {},
     geometry: { type: 'LineString', coordinates: points.map(toLngLat) },
   };
+}
+
+/**
+ * Groups points that lie within `radiusMeters` of a group's first point,
+ * keeping input order, so people at the same spot share one map marker.
+ */
+export function groupNearby<T extends Coordinate>(
+  points: T[],
+  radiusMeters: number,
+): T[][] {
+  const groups: T[][] = [];
+  for (const point of points) {
+    const group = groups.find(
+      items => distanceMeters(items[0], point) <= radiusMeters,
+    );
+    if (group) {
+      group.push(point);
+    } else {
+      groups.push([point]);
+    }
+  }
+  return groups;
 }

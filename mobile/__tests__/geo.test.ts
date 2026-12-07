@@ -1,5 +1,11 @@
 import { distanceMeters } from '../src/location/uploadPolicy';
-import { boundsOf, circlePolygon, lineFeature, toLngLat } from '../src/map/geo';
+import {
+  boundsOf,
+  circlePolygon,
+  groupNearby,
+  lineFeature,
+  toLngLat,
+} from '../src/map/geo';
 
 const home = { latitude: 32.0853, longitude: 34.7818 };
 
@@ -38,12 +44,7 @@ describe('circlePolygon', () => {
     expect(ring).toHaveLength(33);
     expect(ring[0]).toEqual(ring[ring.length - 1]);
     for (const [longitude, latitude] of ring) {
-      expect(
-        distanceMeters(
-          { ...home, timestamp: 0 },
-          { latitude, longitude, timestamp: 0 },
-        ),
-      ).toBeCloseTo(150, 1);
+      expect(distanceMeters(home, { latitude, longitude })).toBeCloseTo(150, 1);
     }
   });
 });
@@ -59,5 +60,18 @@ describe('lineFeature', () => {
         [34.79, 32.09],
       ],
     });
+  });
+});
+
+describe('groupNearby', () => {
+  const near = { latitude: 32.0854, longitude: 34.7818 }; // ~11 m north
+  const far = { latitude: 32.0953, longitude: 34.7818 }; // ~1.1 km north
+
+  it('puts points at the same spot in one group, in input order', () => {
+    expect(groupNearby([home, far, near], 30)).toEqual([[home, near], [far]]);
+  });
+
+  it('returns no groups without points', () => {
+    expect(groupNearby([], 30)).toEqual([]);
   });
 });

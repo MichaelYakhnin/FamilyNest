@@ -87,6 +87,7 @@ export const en = {
     followLabel: 'Follow my location',
     markerLabel: (name: string, time: string, battery: number) =>
       `${name}, updated ${time}, battery ${battery}%`,
+    closeSelection: 'Close',
   },
   member: {
     sharingPaused: 'Location sharing paused',

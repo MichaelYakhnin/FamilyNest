@@ -89,6 +89,7 @@ export const ru: Strings = {
     followLabel: 'Следить за моим местоположением',
     markerLabel: (name, time, battery) =>
       `${name}, обновлено ${time}, заряд ${battery}%`,
+    closeSelection: 'Закрыть',
   },
   member: {
     sharingPaused: 'Передача местоположения приостановлена',

@@ -58,123 +58,123 @@ export function MemberDetailsScreen({ route, navigation }: Props) {
   // The profile shows the member's current state, whichever day is chosen.
   const lastPoint = latest ?? (isToday ? timeline[0] : undefined);
 
-  const header = (
-    <View>
-      <View style={styles.profile}>
-        <Avatar
-          name={memberName(member)}
-          size={64}
-          dimmed={member?.isSharingPaused}
-        />
-        <View style={styles.profileText}>
-          <Text style={styles.name}>{name}</Text>
-          {member?.isSharingPaused ? (
-            <Text style={styles.paused}>{t.member.sharingPaused}</Text>
-          ) : lastPoint ? (
-            <>
-              <Text style={styles.detail}>
-                {t.member.battery(lastPoint.batteryLevel)}
-              </Text>
-              <Text style={styles.detail}>
-                {t.member.lastUpdate(formatRelativeTime(lastPoint.recordedAt))}
-              </Text>
-            </>
-          ) : isToday ? (
-            <Text style={styles.detail}>{t.member.noLocation}</Text>
-          ) : null}
-        </View>
-      </View>
-
-      {trackBounds && timeline[0] && (
-        // Keyed by day: a new day mounts a new map, fitted to that day's track.
-        <MapLibreMap
-          key={dayKey(day)}
-          style={styles.map}
-          mapStyle={MAP_STYLE_URL}
-          attribution
-          logo={false}
-        >
-          <Camera
-            initialViewState={{ bounds: trackBounds, padding: PADDING }}
-          />
-          <GeoJSONSource id="track" data={trackLine}>
-            <Layer type="line" id="track-line" {...trackLineStyle} />
-          </GeoJSONSource>
-          <Marker id="latest" lngLat={toLngLat(timeline[0])} anchor="center">
-            <View
-              style={styles.latestDot}
-              accessibilityLabel={
-                isToday ? t.member.latestLocation : t.member.lastOfDay
-              }
-            />
-          </Marker>
-        </MapLibreMap>
-      )}
-
-      <View style={styles.sectionRow}>
-        <Text style={styles.section}>{t.member.timeline}</Text>
-        <DayPicker day={day} onChange={setDay} />
+  const profile = (
+    <View style={styles.profile}>
+      <Avatar
+        name={memberName(member)}
+        size={48}
+        dimmed={member?.isSharingPaused}
+      />
+      <View style={styles.profileText}>
+        <Text style={styles.name}>{name}</Text>
+        {member?.isSharingPaused ? (
+          <Text style={styles.paused}>{t.member.sharingPaused}</Text>
+        ) : lastPoint ? (
+          <>
+            <Text style={styles.detail}>
+              {t.member.battery(lastPoint.batteryLevel)}
+            </Text>
+            <Text style={styles.detail}>
+              {t.member.lastUpdate(formatRelativeTime(lastPoint.recordedAt))}
+            </Text>
+          </>
+        ) : isToday ? (
+          <Text style={styles.detail}>{t.member.noLocation}</Text>
+        ) : null}
       </View>
     </View>
   );
 
-  // The header (with the map) stays outside the list: inside it, the list
-  // takes vertical drags and the map cannot be panned.
+  const map = trackBounds && timeline[0] && (
+    // Keyed by day: a new day mounts a new map, fitted to that day's track.
+    <MapLibreMap
+      key={dayKey(day)}
+      style={styles.map}
+      mapStyle={MAP_STYLE_URL}
+      attribution
+      logo={false}
+    >
+      <Camera initialViewState={{ bounds: trackBounds, padding: PADDING }} />
+      <GeoJSONSource id="track" data={trackLine}>
+        <Layer type="line" id="track-line" {...trackLineStyle} />
+      </GeoJSONSource>
+      <Marker id="latest" lngLat={toLngLat(timeline[0])} anchor="center">
+        <View
+          style={styles.latestDot}
+          accessibilityLabel={
+            isToday ? t.member.latestLocation : t.member.lastOfDay
+          }
+        />
+      </Marker>
+    </MapLibreMap>
+  );
+
+  // The map stays outside the list: inside it, the list takes vertical
+  // drags and the map cannot be panned. It gets the larger share (3:2).
   return (
     <View style={styles.list}>
-      {header}
-      {history.isPending ? (
-        <LoadingView />
-      ) : history.isError ? (
-        <ErrorView
-          message={describeError(history.error)}
-          onRetry={() => void history.refetch()}
-        />
-      ) : (
-        <FlatList
-          style={styles.flex}
-          data={timeline}
-          keyExtractor={(item, index) => `${item.recordedAt}-${index}`}
-          ListEmptyComponent={
-            <Text style={styles.empty}>{t.member.noHistory}</Text>
-          }
-          renderItem={({ item }) => (
-            <View style={styles.row}>
-              <Text style={styles.time}>{formatTime(item.recordedAt)}</Text>
-              <View style={styles.flex}>
-                <Text style={styles.coordinates}>
-                  {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
-                </Text>
-                <Text style={styles.meta}>
-                  {t.member.accuracyAndBattery(
-                    Math.round(item.accuracy),
-                    item.batteryLevel,
-                  )}
-                </Text>
+      {profile}
+      {map}
+      <View style={[styles.flex, !!map && styles.timelinePane]}>
+        <View style={styles.sectionRow}>
+          <Text style={styles.section}>{t.member.timeline}</Text>
+          <DayPicker day={day} onChange={setDay} />
+        </View>
+        {history.isPending ? (
+          <LoadingView />
+        ) : history.isError ? (
+          <ErrorView
+            message={describeError(history.error)}
+            onRetry={() => void history.refetch()}
+          />
+        ) : (
+          <FlatList
+            style={styles.flex}
+            data={timeline}
+            keyExtractor={(item, index) => `${item.recordedAt}-${index}`}
+            ListEmptyComponent={
+              <Text style={styles.empty}>{t.member.noHistory}</Text>
+            }
+            renderItem={({ item }) => (
+              <View style={styles.row}>
+                <Text style={styles.time}>{formatTime(item.recordedAt)}</Text>
+                <View style={styles.flex}>
+                  <Text style={styles.coordinates}>
+                    {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
+                  </Text>
+                  <Text style={styles.meta}>
+                    {t.member.accuracyAndBattery(
+                      Math.round(item.accuracy),
+                      item.batteryLevel,
+                    )}
+                  </Text>
+                </View>
               </View>
-            </View>
-          )}
-        />
-      )}
+            )}
+          />
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  timelinePane: { flex: 2 },
   list: { flex: 1, backgroundColor: colors.background },
   profile: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     gap: spacing.md,
   },
   profileText: { flex: 1 },
-  name: { fontSize: 22, fontWeight: '700', color: colors.text },
+  name: { fontSize: 20, fontWeight: '700', color: colors.text },
   detail: { color: colors.muted, marginTop: 2 },
   paused: { color: colors.warning, marginTop: 2 },
   map: {
-    height: 200,
+    flex: 3,
     marginHorizontal: spacing.md,
     borderRadius: 8,
     overflow: 'hidden',

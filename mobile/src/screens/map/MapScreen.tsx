@@ -9,7 +9,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAuthStore } from '../../auth/session';
 import { Avatar } from '../../components/Avatar';
 import { ErrorView, LoadingView } from '../../components/Screen';
@@ -19,7 +19,12 @@ import {
   useLatestLocations,
   usePlaces,
 } from '../../family/queries';
-import { boundsOf, circlesCollection, toLngLat } from '../../map/geo';
+import {
+  boundsOf,
+  circlesCollection,
+  groupNearby,
+  toLngLat,
+} from '../../map/geo';
 import { placeFill, placeOutline } from '../../map/layerStyles';
 import { MAP_STYLE_URL } from '../../map/mapStyle';
 import type { MapStackParamList } from '../../navigation/types';
@@ -30,6 +35,8 @@ import { formatRelativeTime, memberName } from '../../utils/format';
 type Props = NativeStackScreenProps<MapStackParamList, 'MapHome'>;
 
 const PADDING = { top: 80, right: 60, bottom: 80, left: 60 };
+/** Members closer than this share one marker, so none hides another. */
+const SAME_SPOT_METERS = 40;
 
 export function MapScreen({ navigation }: Props) {
   const { family } = useCurrentFamily();
@@ -60,11 +67,14 @@ function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
   const places = usePlaces(family?.id);
   const cameraRef = useRef<CameraRef>(null);
   const [follow, setFollow] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const membersById = useMemo(
     () => new Map(family?.members.map(member => [member.userId, member]) ?? []),
     [family],
   );
+  const displayName = (id: string) =>
+    id === userId ? t.common.you : memberName(membersById.get(id));
   const pausedNames = family?.members
     .filter(member => member.isSharingPaused && member.userId !== userId)
     .map(member => memberName(member));
@@ -72,6 +82,26 @@ function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
     () => circlesCollection(places.data ?? []),
     [places.data],
   );
+
+  // Me first, then the others by name: the order of the member bar.
+  const locations = useMemo(() => {
+    const byName = (id: string) => memberName(membersById.get(id));
+    return [...(latest.data ?? [])].sort((a, b) =>
+      a.userId === userId
+        ? -1
+        : b.userId === userId
+        ? 1
+        : byName(a.userId).localeCompare(byName(b.userId)),
+    );
+  }, [latest.data, membersById, userId]);
+  // One marker per spot. Native marker views ignore draw order, so
+  // members at the same spot (e.g. everyone at home) share a marker
+  // rather than covering each other.
+  const groups = useMemo(
+    () => groupNearby(locations, SAME_SPOT_METERS),
+    [locations],
+  );
+  const selected = locations.find(item => item.userId === selectedId);
 
   // Frame everyone once: at mount when locations are known, otherwise
   // when the first locations arrive (e.g. a family with no readings yet).
@@ -85,6 +115,20 @@ function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
     fitted.current = true;
     cameraRef.current?.fitBounds(bounds, { padding: PADDING, duration: 0 });
   }, [latest.data]);
+
+  const select = (id: string) => {
+    const location = locations.find(item => item.userId === id);
+    if (!location) {
+      return;
+    }
+    setSelectedId(id);
+    setFollow(false);
+    cameraRef.current?.flyTo({
+      center: toLngLat(location),
+      zoom: 15,
+      duration: 800,
+    });
+  };
 
   return (
     <View style={styles.flex}>
@@ -114,34 +158,68 @@ function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
           <Layer type="line" id="places-outline" {...placeOutline} />
         </GeoJSONSource>
 
-        {latest.data?.map(location => {
-          const isMe = location.userId === userId;
-          const name = memberName(membersById.get(location.userId));
+        {groups.map(group => {
+          const first = group[0];
+          const isSelected = group.some(item => item.userId === selectedId);
+          const label = group.map(item => displayName(item.userId)).join(', ');
           return (
             <Marker
-              key={location.userId}
-              id={location.userId}
-              lngLat={toLngLat(location)}
+              key={group.map(item => item.userId).join(',')}
+              id={first.userId}
+              lngLat={toLngLat(first)}
               anchor="bottom"
-              onPress={() =>
-                navigation.navigate('MemberDetails', {
-                  userId: location.userId,
-                })
-              }
+              // A shared marker steps through its members on each tap.
+              onPress={() => {
+                const index = group.findIndex(
+                  item => item.userId === selectedId,
+                );
+                select(group[(index + 1) % group.length].userId);
+              }}
             >
               <View
                 style={styles.marker}
                 accessibilityRole="button"
-                accessibilityLabel={t.map.markerLabel(
-                  isMe ? t.common.you : name,
-                  formatRelativeTime(location.recordedAt),
-                  location.batteryLevel,
-                )}
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={group
+                  .map(item =>
+                    t.map.markerLabel(
+                      displayName(item.userId),
+                      formatRelativeTime(item.recordedAt),
+                      item.batteryLevel,
+                    ),
+                  )
+                  .join('; ')}
               >
-                <Avatar name={name} size={isMe ? 36 : 44} />
-                <Text style={styles.markerLabel}>
-                  {isMe ? t.common.you : name} ·{' '}
-                  {formatRelativeTime(location.recordedAt)}
+                <View style={styles.avatars}>
+                  {group.map((item, index) => {
+                    const ringed = item.userId === selectedId;
+                    return (
+                      <View
+                        key={item.userId}
+                        style={[
+                          styles.markerRing,
+                          index > 0 && styles.overlap,
+                          ringed && styles.ringActive,
+                        ]}
+                      >
+                        <Avatar
+                          name={memberName(membersById.get(item.userId))}
+                          size={item.userId === userId && !ringed ? 36 : 44}
+                        />
+                      </View>
+                    );
+                  })}
+                </View>
+                <Text
+                  style={[
+                    styles.markerLabel,
+                    isSelected && styles.markerLabelActive,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {group.length > 1
+                    ? label
+                    : `${label} · ${formatRelativeTime(first.recordedAt)}`}
                 </Text>
               </View>
             </Marker>
@@ -157,17 +235,94 @@ function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
         </View>
       )}
 
-      <Pressable
-        accessibilityRole="switch"
-        accessibilityState={{ checked: follow }}
-        accessibilityLabel={t.map.followLabel}
-        onPress={() => setFollow(value => !value)}
-        style={[styles.followButton, follow && styles.followActive]}
-      >
-        <Text style={[styles.followText, follow && styles.followTextActive]}>
-          {follow ? t.map.following : t.map.followMe}
-        </Text>
-      </Pressable>
+      <View style={styles.bottom} pointerEvents="box-none">
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: follow }}
+          accessibilityLabel={t.map.followLabel}
+          onPress={() => {
+            setSelectedId(null);
+            setFollow(value => !value);
+          }}
+          style={[styles.followButton, follow && styles.followActive]}
+        >
+          <Text style={[styles.followText, follow && styles.followTextActive]}>
+            {follow ? t.map.following : t.map.followMe}
+          </Text>
+        </Pressable>
+
+        {selected && (
+          <View style={styles.card}>
+            <Avatar
+              name={memberName(membersById.get(selected.userId))}
+              size={44}
+            />
+            <View style={styles.flex}>
+              <Text style={styles.cardName} numberOfLines={1}>
+                {displayName(selected.userId)}
+              </Text>
+              <Text style={styles.cardDetail}>
+                {formatRelativeTime(selected.recordedAt)} ·{' '}
+                {t.member.battery(selected.batteryLevel)}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                navigation.navigate('MemberDetails', {
+                  userId: selected.userId,
+                })
+              }
+              style={styles.cardButton}
+            >
+              <Text style={styles.cardButtonText}>{t.member.timeline}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.map.closeSelection}
+              hitSlop={8}
+              onPress={() => setSelectedId(null)}
+            >
+              <Text style={styles.close}>✕</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {locations.length > 1 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+          >
+            {locations.map(location => {
+              const isSelected = location.userId === selectedId;
+              return (
+                <Pressable
+                  key={location.userId}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => select(location.userId)}
+                  style={[styles.chip, isSelected && styles.chipActive]}
+                >
+                  <Avatar
+                    name={memberName(membersById.get(location.userId))}
+                    size={24}
+                  />
+                  <Text
+                    style={[
+                      styles.chipText,
+                      isSelected && styles.chipTextActive,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {displayName(location.userId)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+      </View>
     </View>
   );
 }
@@ -182,6 +337,14 @@ const shadow = {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   marker: { alignItems: 'center' },
+  avatars: { flexDirection: 'row', alignItems: 'flex-end' },
+  markerRing: {
+    borderRadius: 26,
+    borderWidth: 3,
+    borderColor: 'transparent',
+  },
+  overlap: { marginLeft: -14 },
+  ringActive: { borderColor: colors.primary },
   markerLabel: {
     marginTop: 2,
     paddingHorizontal: spacing.xs + 2,
@@ -191,7 +354,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     color: colors.text,
     fontSize: 12,
+    maxWidth: 220,
   },
+  markerLabelActive: { fontWeight: '700', color: colors.primary },
   banner: {
     position: 'absolute',
     top: spacing.md,
@@ -204,10 +369,16 @@ const styles = StyleSheet.create({
     ...shadow,
   },
   bannerText: { color: colors.warning, textAlign: 'center' },
-  followButton: {
+  bottom: {
     position: 'absolute',
-    right: spacing.md,
-    bottom: spacing.lg,
+    left: 0,
+    right: 0,
+    bottom: spacing.md,
+    gap: spacing.sm,
+  },
+  followButton: {
+    alignSelf: 'flex-end',
+    marginRight: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: 24,
     paddingHorizontal: spacing.md,
@@ -218,4 +389,44 @@ const styles = StyleSheet.create({
   followActive: { backgroundColor: colors.primary },
   followText: { color: colors.primary, fontWeight: '600' },
   followTextActive: { color: colors.primaryText },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: spacing.md,
+    padding: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    elevation: 3,
+    ...shadow,
+  },
+  cardName: { fontSize: 16, fontWeight: '700', color: colors.text },
+  cardDetail: { color: colors.muted, fontSize: 13 },
+  cardButton: {
+    backgroundColor: colors.primary,
+    borderRadius: 16,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+  },
+  cardButtonText: { color: colors.primaryText, fontWeight: '600' },
+  close: { color: colors.muted, fontSize: 18, paddingHorizontal: spacing.xs },
+  chips: { gap: spacing.sm, paddingHorizontal: spacing.md },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    maxWidth: 180,
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    paddingLeft: spacing.xs,
+    paddingRight: spacing.sm + 2,
+    paddingVertical: spacing.xs,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    elevation: 2,
+    ...shadow,
+  },
+  chipActive: { borderColor: colors.primary },
+  chipText: { color: colors.text, fontWeight: '600', flexShrink: 1 },
+  chipTextActive: { color: colors.primary },
 });

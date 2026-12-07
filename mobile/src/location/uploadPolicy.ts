@@ -14,7 +14,9 @@ const EARTH_RADIUS_METERS = 6_371_000;
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** Great-circle distance in meters (haversine formula). */
-export function distanceMeters(a: TrackedPoint, b: TrackedPoint): number {
+type LatLng = Pick<TrackedPoint, 'latitude' | 'longitude'>;
+
+export function distanceMeters(a: LatLng, b: LatLng): number {
   const dLat = toRadians(b.latitude - a.latitude);
   const dLon = toRadians(b.longitude - a.longitude);
   const h =

@@ -42,9 +42,9 @@ Local URLs:
 
 Ports are bound to loopback. This is a local development configuration: Nginx
 uses HTTP, Seq has no authentication configured, and no TLS is provided. Do not
-expose it directly to the internet. Redis and Seq are provisioned
-but the API does not yet publish to them. Configure telemetry and production
-security separately.
+expose it directly to the internet. The API sends its logs to Seq as well as
+to the console (`docker compose logs api`); Redis is provisioned but not yet
+used. Configure production security separately.
 
 In the interactive API reference, sign in through `POST /api/v1/auth/login`,
 then use its **Authorize** control with the returned access token to call

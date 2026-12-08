@@ -12,6 +12,13 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+// Also send logs to Seq when Seq:ServerUrl is set (Docker Compose sets it);
+// without it, logs go to the console only.
+var seq = builder.Configuration.GetSection("Seq");
+if (!string.IsNullOrWhiteSpace(seq["ServerUrl"]))
+{
+    builder.Logging.AddSeq(seq);
+}
 builder.Services.AddOpenApi(OpenApiDocumentation.Configure);
 builder.Services.AddSignalR();
 builder.Services.AddScoped<IRealtimePublisher, SignalRRealtimePublisher>();

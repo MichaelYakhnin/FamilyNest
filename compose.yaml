@@ -13,6 +13,7 @@ services:
       Jwt__SigningKey: "${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}"
       Notifications__Enabled: "${NOTIFICATIONS_ENABLED:-false}"
       Notifications__LowBatteryThresholdPercent: "${LOW_BATTERY_THRESHOLD_PERCENT:-10}"
+      DataRetention__LocationHistoryDays: "${LOCATION_HISTORY_DAYS:-30}"
       Notifications__Fcm__ProjectId: "${FCM_PROJECT_ID:-}"
       Notifications__Fcm__ClientEmail: "${FCM_CLIENT_EMAIL:-}"
       Notifications__Fcm__PrivateKey: "${FCM_PRIVATE_KEY:-}"

@@ -75,18 +75,22 @@ and hides the member's latest location, but **earlier history stays**.
 24 hours; the API serves any past day in 24-hour windows, so family members
 can read the full history.
 
-**How long:** there is **no automatic deletion**. History grows by about 300
-rows (tens of kilobytes) per member per day, more while moving, and is kept
-until you delete it.
+**How long:** **30 days**. Once a day (and a minute after the API starts) the
+server deletes location history and place events older than that. It keeps
+each member's last known location, so a member who stopped sharing still
+shows when they were last seen, and their latest event per place, so a long
+stay at a place does not trigger a false "arrived" alert. Change the number
+of days with `LOCATION_HISTORY_DAYS` in `.env`. History grows by about 300
+rows (tens of kilobytes) per member per day, more while moving.
 
 ### Other data
 
 - **Accounts** (`AspNetUsers`): email, password hash (ASP.NET Core Identity,
   never the password itself), lockout state.
 - **Sessions** (`RefreshTokens`): a hash of each refresh token with its expiry
-  (30 days).
+  (30 days). Expired and replaced ones are deleted a week later.
 - **Families**: name, members and join dates; invitation codes with their
-  expiry (72 hours). Expired codes stay in the table but no longer work.
+  expiry (72 hours). Expired codes are deleted a week later.
 - **Push devices** (`NotificationDevices`): each phone's FCM/APNs token in
   plain text (needed to send), and queued notifications (title, text, member
   and place ids) until delivered.
@@ -105,18 +109,10 @@ docker compose exec postgres psql -U familynest -d familynest
 ```
 
 ```sql
--- Keep 30 days of location history (also removes the "latest location" of
--- members who have not shared for 30 days).
-DELETE FROM "LocationSnapshots" WHERE "RecordedAt" < now() - interval '30 days';
-DELETE FROM "GeofenceEvents"    WHERE "OccurredAt" < now() - interval '30 days';
-
 -- Remove a user and everything about them (locations, events, devices,
 -- sessions, family memberships).
 DELETE FROM "AspNetUsers" WHERE "Email" = 'someone@example.com';
 ```
-
-To prune automatically, run the first two statements from a daily cron job
-on the server.
 
 ## Repository layout
 

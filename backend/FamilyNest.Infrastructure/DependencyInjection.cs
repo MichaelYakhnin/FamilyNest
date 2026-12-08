@@ -13,6 +13,7 @@ using FamilyNest.Infrastructure.Geofences;
 using FamilyNest.Infrastructure.Locations;
 using FamilyNest.Infrastructure.Notifications;
 using FamilyNest.Infrastructure.Places;
+using FamilyNest.Infrastructure.Retention;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -39,6 +40,11 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(PushNotificationOptions.SectionName))
             .Validate(IsValidNotificationOptions,
                 "A valid battery threshold and FCM/APNs credentials are required when notifications are enabled.")
+            .ValidateOnStart();
+        services.AddOptions<DataRetentionOptions>()
+            .Bind(configuration.GetSection(DataRetentionOptions.SectionName))
+            .Validate(retention => retention.LocationHistoryDays >= 1,
+                "DataRetention:LocationHistoryDays must be at least 1.")
             .ValidateOnStart();
         services.AddSingleton(_ => new HttpClient(new SocketsHttpHandler
         {
@@ -76,6 +82,8 @@ public static class DependencyInjection
         services.AddScoped<IGeofenceService, GeofenceService>();
         services.AddHostedService<GeofenceBackgroundService>();
         services.AddHostedService<PushNotificationBackgroundService>();
+        services.AddScoped<DataRetentionService>();
+        services.AddHostedService<DataRetentionBackgroundService>();
         services.AddScoped<IFamilyMembershipReader, FamilyMembershipReader>();
         return services;
     }

@@ -1,0 +1,48 @@
+diff --git a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/mapview/MLRNMapView.kt b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/mapview/MLRNMapView.kt
+--- a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/mapview/MLRNMapView.kt
++++ b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/mapview/MLRNMapView.kt
+@@ -120,6 +120,7 @@ open class MLRNMapView(
+ 
+     private val handler: Handler
+     private var lifeCycleListener: LifecycleEventListener? = null
++    private var stopped = false
+     private var paused = false
+     private var destroyed = false
+ 
+@@ -333,7 +334,10 @@ open class MLRNMapView(
+             onPause()
+         }
+ 
+-        onStop()
++        if (!stopped) {
++            stopped = true
++            onStop()
++        }
+         onDestroy()
+     }
+ 
+@@ -1418,12 +1422,24 @@ open class MLRNMapView(
+ 
+         lifeCycleListener =
+             object : LifecycleEventListener {
++                // FamilyNest patch: also start/stop, as MapView requires. Only
++                // onStop releases the location engine; without it the user
++                // location dot keeps 1 s location updates running in the
++                // background (the app's foreground service allows them).
+                 override fun onHostResume() {
++                    if (stopped) {
++                        stopped = false
++                        onStart()
++                    }
+                     onResume()
+                 }
+ 
+                 override fun onHostPause() {
+                     onPause()
++                    if (!stopped) {
++                        stopped = true
++                        onStop()
++                    }
+                 }
+ 
+                 override fun onHostDestroy() {

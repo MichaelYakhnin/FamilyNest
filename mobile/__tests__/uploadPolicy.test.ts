@@ -2,6 +2,7 @@ import {
   batteryPercent,
   distanceMeters,
   shouldUpload,
+  HEARTBEAT_TOLERANCE_MS,
   UPLOAD_INTERVAL_MS,
 } from '../src/location/uploadPolicy';
 
@@ -42,11 +43,22 @@ describe('shouldUpload', () => {
 
   it('skips small moves within 5 minutes', () => {
     expect(shouldUpload(base, north(50, 1_000))).toBe(false);
-    expect(shouldUpload(base, north(10, UPLOAD_INTERVAL_MS - 1))).toBe(false);
+    expect(
+      shouldUpload(
+        base,
+        north(10, UPLOAD_INTERVAL_MS - HEARTBEAT_TOLERANCE_MS - 1),
+      ),
+    ).toBe(false);
   });
 
   it('uploads once 5 minutes have elapsed, even without moving', () => {
     expect(shouldUpload(base, north(0, UPLOAD_INTERVAL_MS))).toBe(true);
+  });
+
+  it('allows a few seconds of timer jitter on the 5 minutes', () => {
+    expect(
+      shouldUpload(base, north(0, UPLOAD_INTERVAL_MS - HEARTBEAT_TOLERANCE_MS)),
+    ).toBe(true);
   });
 });
 

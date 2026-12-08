@@ -2,6 +2,12 @@
 export const UPLOAD_DISTANCE_METERS = 50;
 /** ...or when this much time passed since the last upload. */
 export const UPLOAD_INTERVAL_MS = 5 * 60 * 1000;
+/**
+ * Fixes arrive on a timer with some jitter; a fix a few seconds short of the
+ * 5 minutes still counts, or the heartbeat would slip to the next fix.
+ * The Android service uses the same slack.
+ */
+export const HEARTBEAT_TOLERANCE_MS = 15 * 1000;
 
 export interface TrackedPoint {
   latitude: number;
@@ -38,7 +44,8 @@ export function shouldUpload(
 
   return (
     distanceMeters(lastUploaded, next) > UPLOAD_DISTANCE_METERS ||
-    next.timestamp - lastUploaded.timestamp >= UPLOAD_INTERVAL_MS
+    next.timestamp - lastUploaded.timestamp >=
+      UPLOAD_INTERVAL_MS - HEARTBEAT_TOLERANCE_MS
   );
 }
 

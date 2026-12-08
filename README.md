@@ -14,7 +14,11 @@ third-party location service and no paid SDKs.
 - **Live family map**: everyone's latest location, battery level and last
   update time; markers move in real time (SignalR).
 - **Background location sharing**: uploads when the phone moved more than 50 m
-  or 5 minutes passed, also with the app closed and after a reboot.
+  or 5 minutes passed, also with the app closed and after a reboot. To save
+  battery, Android uses GPS only while the phone moves (Wi-Fi/cell location
+  when it stays put), delivers fixes in batches (the map can lag a few
+  minutes), and below 20% battery skips GPS and sends a "still here" update
+  every 15 minutes.
 - **Places and alerts**: circular places (geofences) with arrival and departure
   alerts, checked on the server with PostGIS.
 - **Member details**: a member's track and timeline for the last 24 hours.
@@ -58,7 +62,7 @@ around the family), but never receives coordinates or member data.
 
 | Table                                 | What                                                                                                                                    | When it is written                                                                                                                                |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LocationSnapshots`                   | One row per upload: user, **latitude/longitude** (PostGIS point), accuracy in meters, **battery level** (%), time the phone recorded it | When a phone moved more than 50 m or 5 minutes passed, while sharing is on. About 12 rows per hour per member while stationary, more while moving |
+| `LocationSnapshots`                   | One row per upload: user, **latitude/longitude** (PostGIS point), accuracy in meters, **battery level** (%), time the phone recorded it | When a phone moved more than 50 m or 5 minutes passed, while sharing is on. About 12 rows per hour per member while stationary (4 on low battery), more while moving |
 | `GeofenceEvents`                      | User, place, arrived or left, time                                                                                                      | When the server sees a member enter or leave a place (checked every 30 seconds)                                                                   |
 | `Places`                              | Family, name, center point, radius                                                                                                      | When a member creates or edits a place                                                                                                            |
 | `UserBatteryAlertStates`              | Whether a member's battery is currently low                                                                                             | With each upload, to send one low-battery alert, not many                                                                                         |

@@ -56,6 +56,28 @@ it('uploads by the 50 m / 5 minute rule', async () => {
   });
 });
 
+it('uploads a batch of fixes in order, none dropped', async () => {
+  signIn();
+  const recorded: string[] = [];
+  jest.spyOn(locationApi, 'upload').mockImplementation(async body => {
+    await new Promise<void>(resolve => setTimeout(resolve, 5));
+    recorded.push(body.recordedAt);
+  });
+
+  // Delivered together, as a batch: each one is 100 m further.
+  await Promise.all([
+    handleNativeLocation(at(100)),
+    handleNativeLocation(at(101, 100)),
+    handleNativeLocation(at(102, 200)),
+  ]);
+
+  expect(recorded).toEqual([
+    '2026-12-05T13:40:00.000Z',
+    '2026-12-05T13:41:00.000Z',
+    '2026-12-05T13:42:00.000Z',
+  ]);
+});
+
 it('stops tracking when sharing was paused on the server', async () => {
   signIn();
   jest.spyOn(locationApi, 'upload').mockRejectedValue(

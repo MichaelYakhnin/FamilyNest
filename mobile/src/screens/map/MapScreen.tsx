@@ -9,7 +9,15 @@ import {
 } from '@maplibre/maplibre-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import {
+  AppState,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useAuthStore } from '../../auth/session';
 import { Avatar } from '../../components/Avatar';
 import { ErrorView, LoadingView } from '../../components/Screen';
@@ -35,6 +43,23 @@ import { formatRelativeTime, memberName } from '../../utils/format';
 type Props = NativeStackScreenProps<MapStackParamList, 'MapHome'>;
 
 const PADDING = { top: 80, right: 60, bottom: 80, left: 60 };
+
+/**
+ * Whether the map is on screen. The "you are here" dot asks Android for a
+ * location every second; the tracking service keeps the app allowed to get
+ * locations in the background, so the dot must go away when it is not seen.
+ */
+function useMapVisible(): boolean {
+  const focused = useIsFocused();
+  const [active, setActive] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state =>
+      setActive(state === 'active'),
+    );
+    return () => subscription.remove();
+  }, []);
+  return focused && active;
+}
 /** Members closer than this share one marker, so none hides another. */
 const SAME_SPOT_METERS = 40;
 
@@ -67,6 +92,7 @@ function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
   const places = usePlaces(family?.id);
   const cameraRef = useRef<CameraRef>(null);
   const [follow, setFollow] = useState(false);
+  const visible = useMapVisible();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const membersById = useMemo(
@@ -145,13 +171,13 @@ function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
               ? { bounds: initialBounds, padding: PADDING }
               : { zoom: 1 }
           }
-          trackUserLocation={follow ? 'default' : undefined}
+          trackUserLocation={follow && visible ? 'default' : undefined}
           // Panning the map ends tracking; keep the button in sync.
           onTrackUserLocationChange={event =>
             setFollow(event.nativeEvent.trackUserLocation !== null)
           }
         />
-        <NativeUserLocation />
+        {visible && <NativeUserLocation />}
 
         <GeoJSONSource id="places" data={placeShapes}>
           <Layer type="fill" id="places-fill" {...placeFill} />

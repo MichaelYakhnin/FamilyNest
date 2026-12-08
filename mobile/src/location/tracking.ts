@@ -21,12 +21,14 @@ import {
 
 let lastUploaded: TrackedPoint | null = null;
 let lastBatteryPercent = 100;
-let uploading = false;
+/** Uploads run one at a time, in order: Android delivers fixes in batches. */
+let queue: Promise<void> = Promise.resolve();
 
 /**
  * Starts native tracking: an Android foreground service (with a persistent
  * notification) or iOS Core Location in the "location" background mode. It
- * reports a location about every minute and whenever the device moves; the
+ * reports a location about every minute and whenever the device moves (on
+ * Android, batched, and only fixes that could pass the upload rule); the
  * upload policy below decides what is sent.
  */
 export async function startTracking(): Promise<void> {
@@ -51,13 +53,12 @@ async function handleLocation(location: NativeLocation): Promise<void> {
     longitude: location.longitude,
     timestamp: location.timestamp,
   };
-  if (uploading || !shouldUpload(lastUploaded, point)) {
+  if (!shouldUpload(lastUploaded, point)) {
     return;
   }
 
   // Unknown battery levels (e.g. simulators) reuse the last known value.
   lastBatteryPercent = batteryPercent(location.battery) ?? lastBatteryPercent;
-  uploading = true;
   try {
     await locationApi.upload({
       latitude: point.latitude,
@@ -79,8 +80,6 @@ async function handleLocation(location: NativeLocation): Promise<void> {
       await stopTracking();
     }
     // Other failures are retried with the next location.
-  } finally {
-    uploading = false;
   }
 }
 
@@ -99,7 +98,9 @@ export async function handleNativeLocation(
     await stopTracking();
     return;
   }
-  await handleLocation(location);
+  const run = queue.then(() => handleLocation(location));
+  queue = run.catch(() => undefined);
+  await run;
 }
 
 /** Call once from index.js, outside React. */

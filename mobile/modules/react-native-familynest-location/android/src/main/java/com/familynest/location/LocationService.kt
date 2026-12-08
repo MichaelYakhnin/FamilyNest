@@ -26,19 +26,27 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 
 /**
- * Foreground service that receives fused location updates and hands each one
- * to the JS headless task, which decides whether to upload it (moved > 50 m or
- * 5 minutes passed). A fix every minute keeps the 5-minute rule working while
- * the device is stationary.
+ * Foreground service that receives fused location updates and hands the ones
+ * worth uploading to the JS headless task, which applies the upload rule
+ * (moved > 50 m or 5 minutes passed). [MotionPolicy] keeps GPS on only while
+ * the device moves; when still, cheap network fixes keep the heartbeat going.
  */
 class LocationService : Service() {
   private lateinit var client: FusedLocationProviderClient
   private var requesting = false
+  private val policy = MotionPolicy()
 
   private val callback =
     object : LocationCallback() {
       override fun onLocationResult(result: LocationResult) {
-        result.lastLocation?.let(::deliver)
+        // Batched: several fixes, oldest first.
+        val (percent, charging) = batteryState()
+        var changed = policy.setBattery(percent, charging)
+        for (fix in result.locations) {
+          changed = policy.update(fix) || changed
+          if (policy.shouldDeliver(fix)) deliver(fix, percent)
+        }
+        if (changed) requestUpdates(restart = true)
       }
     }
 
@@ -82,24 +90,40 @@ class LocationService : Service() {
   }
 
   @Suppress("MissingPermission") // Checked in onStartCommand.
-  private fun requestUpdates() {
-    if (requesting) return
+  private fun requestUpdates(restart: Boolean = false) {
+    if (requesting && !restart) return
+    if (requesting) client.removeLocationUpdates(callback)
     val request =
-      LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, INTERVAL_MS)
-        .setMinUpdateIntervalMillis(MIN_INTERVAL_MS)
-        .build()
+      when {
+        policy.useGps ->
+          LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, MOVING_INTERVAL_MS)
+            .setMinUpdateIntervalMillis(MOVING_MIN_INTERVAL_MS)
+            .setMaxUpdateDelayMillis(MOVING_BATCH_MS)
+            .build()
+        // Low battery while moving: network fixes at the moving pace.
+        policy.moving ->
+          LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, MOVING_INTERVAL_MS)
+            .setMinUpdateIntervalMillis(MOVING_MIN_INTERVAL_MS)
+            .setMaxUpdateDelayMillis(MOVING_BATCH_MS)
+            .build()
+        else ->
+          LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, STILL_INTERVAL_MS)
+            .setMinUpdateIntervalMillis(STILL_MIN_INTERVAL_MS)
+            .setMaxUpdateDelayMillis(STILL_BATCH_MS)
+            .build()
+      }
     client.requestLocationUpdates(request, callback, Looper.getMainLooper())
     requesting = true
   }
 
-  private fun deliver(location: Location) {
+  private fun deliver(location: Location, batteryPercent: Int) {
     val intent =
       Intent(this, LocationHeadlessTaskService::class.java)
         .putExtra("latitude", location.latitude)
         .putExtra("longitude", location.longitude)
         .putExtra("accuracy", location.accuracy.toDouble())
         .putExtra("timestamp", location.time.toDouble())
-        .putExtra("battery", batteryLevel())
+        .putExtra("battery", if (batteryPercent in 0..100) batteryPercent / 100.0 else -1.0)
     try {
       HeadlessJsTaskService.acquireWakeLockNow(this)
       startService(intent)
@@ -108,10 +132,11 @@ class LocationService : Service() {
     }
   }
 
-  private fun batteryLevel(): Double {
+  /** Battery percent (-1 if unknown) and whether it is charging. */
+  private fun batteryState(): Pair<Int, Boolean> {
     val manager = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
     val percent = manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-    return if (percent in 0..100) percent / 100.0 else -1.0
+    return Pair(if (percent in 0..100) percent else -1, manager.isCharging)
   }
 
   private fun buildNotification(): Notification {
@@ -139,8 +164,15 @@ class LocationService : Service() {
     private const val TAG = "FamilyNestLocation"
     private const val CHANNEL_ID = "location_sharing"
     private const val NOTIFICATION_ID = 4711
-    private const val INTERVAL_MS = 60_000L
-    private const val MIN_INTERVAL_MS = 30_000L
+    private const val MOVING_INTERVAL_MS = 60_000L
+    private const val MOVING_MIN_INTERVAL_MS = 30_000L
+    // Two fixes per 5-minute heartbeat; other apps' fixes may come sooner.
+    private const val STILL_INTERVAL_MS = 150_000L
+    private const val STILL_MIN_INTERVAL_MS = 60_000L
+    // Batching lets the phone sleep between deliveries; the map lags by up
+    // to this much, and recorded times stay exact.
+    private const val MOVING_BATCH_MS = 3 * 60_000L
+    private const val STILL_BATCH_MS = 5 * 60_000L
 
     fun start(context: Context) {
       ContextCompat.startForegroundService(context, Intent(context, LocationService::class.java))

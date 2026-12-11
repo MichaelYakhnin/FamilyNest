@@ -36,4 +36,5 @@ build:
     - eas/upload_artifact:
         name: Upload FamilyNest.ipa
         inputs:
-          path: ios/build/FamilyNest.ipa
+          # Relative to the repository root, not mobile/.
+          path: mobile/ios/build/FamilyNest.ipa

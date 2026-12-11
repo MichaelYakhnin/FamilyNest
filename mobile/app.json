@@ -1,4 +1,9 @@
 {
   "name": "FamilyNest",
-  "displayName": "FamilyNest"
+  "displayName": "FamilyNest",
+  "extra": {
+    "eas": {
+      "projectId": "c9c0391c-34ab-4718-86b8-c39b8fe9b5f1"
+    }
+  }
 }

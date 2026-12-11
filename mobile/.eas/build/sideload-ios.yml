@@ -1,0 +1,39 @@
+# Unsigned iOS Release build for sideloading with AltStore / SideStore,
+# which sign the app on the phone with a free Apple ID.
+# Run from mobile/: npx eas-cli build -p ios --profile sideload
+build:
+  name: Unsigned IPA for sideloading
+  steps:
+    - eas/checkout
+    - eas/install_node_modules
+    - run:
+        name: Install CocoaPods
+        working_directory: ios
+        command: pod install
+    - run:
+        name: Build Release archive without signing
+        working_directory: ios
+        command: |
+          xcodebuild archive -quiet \
+            -workspace FamilyNest.xcworkspace \
+            -scheme FamilyNest \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/FamilyNest.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+    - run:
+        name: Package FamilyNest.ipa
+        working_directory: ios
+        command: |
+          rm -rf build/Payload build/FamilyNest.ipa
+          mkdir -p build/Payload
+          cp -R build/FamilyNest.xcarchive/Products/Applications/FamilyNest.app build/Payload/
+          # The JS bundle must be inside, or the app would look for Metro.
+          test -f build/Payload/FamilyNest.app/main.jsbundle
+          (cd build && zip -qry FamilyNest.ipa Payload)
+          ls -lh build/FamilyNest.ipa
+    - eas/upload_artifact:
+        name: Upload FamilyNest.ipa
+        inputs:
+          path: ios/build/FamilyNest.ipa

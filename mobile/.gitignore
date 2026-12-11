@@ -25,6 +25,8 @@ DerivedData
 # Android/IntelliJ
 #
 build/
+# EAS custom build steps (the line above would hide them).
+!.eas/build/
 .idea
 .gradle
 local.properties

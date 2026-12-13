@@ -29,3 +29,10 @@ export function describeError(
 
 export const isHttpStatus = (error: unknown, status: number) =>
   axios.isAxiosError(error) && error.response?.status === status;
+
+/** Whether the server rejected this request field (a validation problem key). */
+export const hasFieldError = (error: unknown, field: string) =>
+  axios.isAxiosError(error) &&
+  Boolean(
+    (error.response?.data as ProblemDetails | undefined)?.errors?.[field],
+  );

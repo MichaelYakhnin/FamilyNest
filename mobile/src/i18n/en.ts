@@ -64,9 +64,13 @@ export const en = {
     symbol: 'a symbol',
   },
   forgotPassword: {
-    title: 'Reset your password',
-    body: 'Password reset by email is not available on this server yet. Ask the person who runs your FamilyNest server to help you recover your account, or create a new account and join your family again with an invitation.',
-    back: 'Back to sign in',
+    intro:
+      'Ask a family member to tap your name on their FamilyNest map and choose "Reset password". They get a 6-digit code to pass on to you; it works for 1 hour.',
+    code: 'Reset code',
+    newPassword: 'New password',
+    confirmPassword: 'Confirm new password',
+    setPassword: 'Set new password',
+    invalidCode: 'The code is wrong or has expired. Ask for a new one.',
   },
   familySetup: {
     title: 'Set up your family',
@@ -100,6 +104,19 @@ export const en = {
     noHistory: 'No locations on this day.',
     accuracyAndBattery: (meters: number, battery: number) =>
       `±${meters} m · Battery ${battery}%`,
+    resetPassword: 'Reset password',
+    resetPasswordTitle: 'Reset password?',
+    resetPasswordMessage: (name: string) =>
+      `${name} gets a one-time code to set a new password under "Forgot password?" on the sign-in screen. Their current password keeps working until then; the new one signs them out on all devices.`,
+    createCode: 'Create code',
+    resetCodeTitle: 'Password reset code',
+    resetCodeMessage: (code: string, until: string) =>
+      `${code}\n\nPass it on. It works until ${until}.`,
+    shareCode: 'Share',
+    resetCodeShareText: (code: string) =>
+      `Your FamilyNest password reset code: ${code}\nOn the sign-in screen tap "Forgot password?" and enter your email, this code and a new password. It works for 1 hour.`,
+    tooManyCodes:
+      'This member got the most reset codes allowed today. Try again tomorrow.',
   },
   places: {
     add: 'Add',
@@ -148,6 +165,15 @@ export const en = {
     changeServerMessage: (url: string) =>
       `You will be signed out and connect to ${url}.`,
     changeServerConfirm: 'Change',
+    account: 'Account',
+    changePassword: 'Change password',
+    currentPassword: 'Current password',
+    newPassword: 'New password',
+    confirmPassword: 'Confirm new password',
+    saveNewPassword: 'Save new password',
+    wrongCurrentPassword:
+      'The current password is wrong, or the account is temporarily locked.',
+    passwordChanged: 'Password changed. Your other devices are signed out.',
     signOut: 'Sign out',
     signOutTitle: 'Sign out?',
     signOutMessage: 'Location sharing stops on this device.',

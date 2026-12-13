@@ -68,7 +68,11 @@ export function LoginScreen({ navigation }: Props) {
       <Button
         title={t.forgotPassword}
         variant="secondary"
-        onPress={() => navigation.navigate('ForgotPassword')}
+        onPress={() =>
+          navigation.navigate('ForgotPassword', {
+            email: email.trim() || undefined,
+          })
+        }
       />
       <View style={styles.server}>
         <ServerUrlField />

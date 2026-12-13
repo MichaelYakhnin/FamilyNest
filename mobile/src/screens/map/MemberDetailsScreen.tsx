@@ -26,6 +26,7 @@ import { describeError } from '../../utils/errors';
 import { useStrings } from '../../i18n';
 import { dayKey, isSameDay, startOfDay } from '../../utils/day';
 import { formatRelativeTime, formatTime, memberName } from '../../utils/format';
+import { ResetPasswordLink } from './ResetPasswordLink';
 
 type Props = NativeStackScreenProps<MapStackParamList, 'MemberDetails'>;
 
@@ -82,6 +83,9 @@ export function MemberDetailsScreen({ route, navigation }: Props) {
           <Text style={styles.detail}>{t.member.noLocation}</Text>
         ) : null}
       </View>
+      {userId !== myId && member ? (
+        <ResetPasswordLink userId={userId} name={memberName(member)} />
+      ) : null}
     </View>
   );
 

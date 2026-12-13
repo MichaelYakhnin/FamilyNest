@@ -25,6 +25,7 @@ import {
 import { queryClient, queryKeys } from '../../queryClient';
 import { useSettingsStore } from '../../settings/settingsStore';
 import { describeError } from '../../utils/errors';
+import { ChangePasswordSection } from './ChangePasswordSection';
 
 const confirm = (title: string, message: string, action: string) =>
   new Promise<boolean>(resolve =>
@@ -199,6 +200,9 @@ export function SettingsScreen() {
         loading={invite.isPending}
         disabled={!family}
       />
+
+      <Text style={styles.section}>{t.account}</Text>
+      <ChangePasswordSection />
 
       <Text style={styles.section}>{t.language}</Text>
       <LanguagePicker />

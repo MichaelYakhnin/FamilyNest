@@ -97,5 +97,7 @@ it('opens registration and password help', async () => {
   );
 
   expect(navigation.navigate).toHaveBeenNthCalledWith(1, 'Register');
-  expect(navigation.navigate).toHaveBeenNthCalledWith(2, 'ForgotPassword');
+  expect(navigation.navigate).toHaveBeenNthCalledWith(2, 'ForgotPassword', {
+    email: undefined,
+  });
 });

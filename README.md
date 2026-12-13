@@ -27,6 +27,8 @@ third-party location service and no paid SDKs.
 - **Invitations**: invite family members with a code valid for 72 hours.
 - **Push notifications** (optional): place alerts, low battery and SOS through
   FCM (Android) and APNs (iOS).
+- **Passwords**: change yours in Settings; if a member forgot theirs, another
+  family member creates a one-time code for them in the app (no email needed).
 - **English and Russian UI**, chosen in Settings.
 - **Free maps**: MapLibre with OpenStreetMap data from OpenFreeMap, no API key.
 
@@ -88,7 +90,16 @@ rows (tens of kilobytes) per member per day, more while moving.
 - **Accounts** (`AspNetUsers`): email, password hash (ASP.NET Core Identity,
   never the password itself), lockout state.
 - **Sessions** (`RefreshTokens`): a hash of each refresh token with its expiry
-  (30 days). Expired and replaced ones are deleted a week later.
+  (365 days; the app renews it while in use, so you stay signed in unless the
+  app is unused for a year). Expired and replaced ones are deleted a week later. If a phone
+  misses the reply to a refresh (a lost mobile connection), the replaced token
+  still works for 24 hours as long as its replacement was never used, so the
+  app does not sign out.
+- **Password reset codes** (`AspNetUserTokens`): a hash of the latest code a
+  family member created, when, and the number of wrong guesses. A code works
+  for 1 hour and allows 5 guesses; at most 5 codes per member a day. Setting a
+  new password (with a code or in Settings) signs out the member's other
+  devices.
 - **Families**: name, members and join dates; invitation codes with their
   expiry (72 hours). Expired codes are deleted a week later.
 - **Push devices** (`NotificationDevices`): each phone's FCM/APNs token in

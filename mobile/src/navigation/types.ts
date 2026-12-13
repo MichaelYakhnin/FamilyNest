@@ -3,7 +3,8 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 export type AuthStackParamList = {
   Login: undefined;
   Register: undefined;
-  ForgotPassword: undefined;
+  /** email: pre-filled from the sign-in form. */
+  ForgotPassword: { email?: string } | undefined;
 };
 
 export type MapStackParamList = {

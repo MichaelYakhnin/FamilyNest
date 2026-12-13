@@ -33,6 +33,29 @@ export const authApi = {
   logout: async (refreshToken: string) => {
     await api.post('/api/v1/auth/logout', { refreshToken }, { skipAuth: true });
   },
+  /** A one-time code for a family member who forgot their password. */
+  createResetCode: async (userId: string) =>
+    (
+      await api.post<{ code: string; expiresAt: string }>(
+        '/api/v1/auth/password-reset-codes',
+        { userId },
+      )
+    ).data,
+  resetPassword: async (reset: {
+    email: string;
+    code: string;
+    newPassword: string;
+  }) =>
+    (
+      await api.post<AuthSession>('/api/v1/auth/reset-password', reset, {
+        skipAuth: true,
+      })
+    ).data,
+  changePassword: async (change: {
+    currentPassword: string;
+    newPassword: string;
+  }) =>
+    (await api.post<AuthSession>('/api/v1/auth/change-password', change)).data,
 };
 
 export const familyApi = {

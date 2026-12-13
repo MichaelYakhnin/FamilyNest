@@ -9,4 +9,7 @@ public sealed class RefreshToken
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? RevokedAt { get; set; }
+
+    /// <summary>The token issued when this one was rotated; null if it was revoked otherwise.</summary>
+    public Guid? ReplacedByTokenId { get; set; }
 }

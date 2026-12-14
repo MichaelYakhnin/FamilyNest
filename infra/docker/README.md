@@ -126,3 +126,18 @@ Use TLS in production. SignalR transports may send the access token in the
 `access_token` query parameter; prevent query strings and credentials from
 being logged by all proxies, error logs, and telemetry. The supplied Nginx
 access log omits query strings, but other logs must also be configured safely.
+
+## Android download page
+
+The `downloads` service serves a page at `/download/` on the same public
+hostname as the API, where family members download and install the Android
+app. It serves the file `downloads/familynest.apk` from the repository folder
+on the server (not in git). After building a release APK, publish it from the
+development PC with:
+
+```sh
+scripts/publish-apk.sh            # mobile/android/.../app-release.apk to mini-pc
+```
+
+The new APK is served at once; no container restart is needed. Until an APK
+is published, the page says the app is not available yet.

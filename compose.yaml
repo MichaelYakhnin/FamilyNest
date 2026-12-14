@@ -74,6 +74,20 @@ services:
     depends_on:
       api:
         condition: service_started
+      downloads:
+        condition: service_started
+    restart: unless-stopped
+
+  # The Android download page, public at /download/ through nginx. Copy a new
+  # APK to ./downloads/familynest.apk (scripts/publish-apk.sh) to publish it.
+  downloads:
+    image: familynest-downloads:local
+    build:
+      context: .
+      dockerfile: infra/downloads/Dockerfile
+    volumes:
+      # The folder, not the file: a renamed-in APK is then seen at once.
+      - ./downloads:/srv/apk:ro
     restart: unless-stopped
 
   seq:

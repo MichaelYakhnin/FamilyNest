@@ -71,10 +71,9 @@ export const familyApi = {
 
 export const locationApi = {
   upload: async (location: LocationUpload) => {
-    // Re-sending a reading is harmless, so transient failures are retried.
-    await api.post('/api/v1/location/update', location, {
-      retryNonIdempotent: true,
-    });
+    // No retry here: retries wait on a JS timer, which Android does not run
+    // in the background. Failed readings are re-sent with the next one.
+    await api.post('/api/v1/location/update', location);
   },
   latest: async (familyId: string) =>
     (

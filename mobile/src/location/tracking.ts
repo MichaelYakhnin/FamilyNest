@@ -6,7 +6,7 @@ import {
   stopLocationTracking,
 } from 'react-native-familynest-location';
 import { locationApi } from '../api/endpoints';
-import type { LocationSharing } from '../api/types';
+import type { LocationSharing, LocationUpload } from '../api/types';
 import { restoreSession, useAuthStore } from '../auth/session';
 import { queryClient, queryKeys } from '../queryClient';
 import { waitForSettings } from '../settings/settingsStore';
@@ -19,10 +19,28 @@ import {
   type TrackedPoint,
 } from './uploadPolicy';
 
-let lastUploaded: TrackedPoint | null = null;
+/** The last reading accepted for upload (sent, or waiting in `pending`). */
+let lastAccepted: TrackedPoint | null = null;
 let lastBatteryPercent = 100;
+/**
+ * Readings not yet on the server, oldest first. A failed upload stays here
+ * and is sent again with the next reading: no retry waits on a JS timer,
+ * because Android does not run JS timers while the app is in the background,
+ * and such a wait once held every later reading until the app was opened.
+ */
+let pending: LocationUpload[] = [];
+/** Keeps at most this many unsent readings (several hours offline). */
+const MAX_PENDING = 500;
 /** Uploads run one at a time, in order: Android delivers fixes in batches. */
 let queue: Promise<void> = Promise.resolve();
+/** When the running upload started, or null when none is running. */
+let runningSince: number | null = null;
+/**
+ * A run that takes longer than this is stuck (each request times out
+ * natively after 15 s): the next reading starts a new run instead of
+ * waiting behind it. Checked by clock, not by timer.
+ */
+const STUCK_AFTER_MS = 2 * 60 * 1000;
 
 /**
  * Starts native tracking: an Android foreground service (with a persistent
@@ -36,7 +54,7 @@ export async function startTracking(): Promise<void> {
     return;
   }
   if (!(await isLocationTrackingEnabled())) {
-    lastUploaded = null;
+    lastAccepted = null;
   }
   const t = getStrings().notifications;
   await startLocationTracking({ title: t.trackingTitle, text: t.trackingText });
@@ -44,42 +62,60 @@ export async function startTracking(): Promise<void> {
 
 export async function stopTracking(): Promise<void> {
   await stopLocationTracking();
-  lastUploaded = null;
+  lastAccepted = null;
+  pending = [];
 }
 
-async function handleLocation(location: NativeLocation): Promise<void> {
+function acceptLocation(location: NativeLocation): void {
   const point: TrackedPoint = {
     latitude: location.latitude,
     longitude: location.longitude,
     timestamp: location.timestamp,
   };
-  if (!shouldUpload(lastUploaded, point)) {
+  if (!shouldUpload(lastAccepted, point)) {
     return;
   }
+  lastAccepted = point;
 
   // Unknown battery levels (e.g. simulators) reuse the last known value.
   lastBatteryPercent = batteryPercent(location.battery) ?? lastBatteryPercent;
-  try {
-    await locationApi.upload({
-      latitude: point.latitude,
-      longitude: point.longitude,
-      accuracy: location.accuracy,
-      batteryLevel: lastBatteryPercent,
-      recordedAt: new Date(point.timestamp).toISOString(),
-    });
-    lastUploaded = point;
-  } catch (error) {
-    if (isHttpStatus(error, 409)) {
-      // Sharing was paused on another device or by the server: stop.
-      queryClient.setQueryData<LocationSharing>(queryKeys.sharing, {
-        paused: true,
-        pausedAt: new Date().toISOString(),
-      });
-      await stopTracking();
-    } else if (useAuthStore.getState().status === 'signedOut') {
-      await stopTracking();
+  pending.push({
+    latitude: point.latitude,
+    longitude: point.longitude,
+    accuracy: location.accuracy,
+    batteryLevel: lastBatteryPercent,
+    recordedAt: new Date(point.timestamp).toISOString(),
+  });
+  if (pending.length > MAX_PENDING) {
+    pending = pending.slice(-MAX_PENDING);
+  }
+}
+
+/** Sends waiting readings, oldest first, until one fails. */
+async function sendPending(): Promise<void> {
+  while (pending.length > 0) {
+    const next = pending[0];
+    try {
+      await locationApi.upload(next);
+    } catch (error) {
+      if (isHttpStatus(error, 409)) {
+        // Sharing was paused on another device or by the server: stop.
+        queryClient.setQueryData<LocationSharing>(queryKeys.sharing, {
+          paused: true,
+          pausedAt: new Date().toISOString(),
+        });
+        await stopTracking();
+      } else if (useAuthStore.getState().status === 'signedOut') {
+        await stopTracking();
+      } else if (isHttpStatus(error, 400)) {
+        // The server will never take this reading: skip it.
+        pending = pending.filter(item => item !== next);
+        continue;
+      }
+      // Other failures (offline, timeouts): kept for the next reading.
+      return;
     }
-    // Other failures are retried with the next location.
+    pending = pending.filter(item => item !== next);
   }
 }
 
@@ -98,7 +134,18 @@ export async function handleNativeLocation(
     await stopTracking();
     return;
   }
-  const run = queue.then(() => handleLocation(location));
+  acceptLocation(location);
+
+  const stuck =
+    runningSince !== null && Date.now() - runningSince > STUCK_AFTER_MS;
+  const run = (stuck ? Promise.resolve() : queue).then(async () => {
+    runningSince = Date.now();
+    try {
+      await sendPending();
+    } finally {
+      runningSince = null;
+    }
+  });
   queue = run.catch(() => undefined);
   await run;
 }

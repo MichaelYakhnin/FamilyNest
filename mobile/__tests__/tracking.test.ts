@@ -104,3 +104,48 @@ it('stops tracking when nobody is signed in', async () => {
   expect(upload).not.toHaveBeenCalled();
   expect(native.stopLocationTracking).toHaveBeenCalled();
 });
+
+const networkError = () =>
+  Object.assign(new Error('Network Error'), { isAxiosError: true });
+
+it('keeps a reading that failed to upload and sends it with the next', async () => {
+  signIn();
+  const recorded: string[] = [];
+  const upload = jest
+    .spyOn(locationApi, 'upload')
+    .mockRejectedValueOnce(networkError())
+    .mockImplementation(async body => {
+      recorded.push(body.recordedAt);
+    });
+
+  await handleNativeLocation(at(200)); // offline: kept
+  await handleNativeLocation(at(201, 100)); // online again: both, in order
+
+  expect(upload).toHaveBeenCalledTimes(3);
+  expect(recorded).toEqual([
+    '2026-12-05T15:20:00.000Z',
+    '2026-12-05T15:21:00.000Z',
+  ]);
+});
+
+it('does not wait behind an upload that never finishes', async () => {
+  signIn();
+  const recorded: string[] = [];
+  jest
+    .spyOn(locationApi, 'upload')
+    .mockImplementationOnce(() => new Promise<void>(() => undefined))
+    .mockImplementation(async body => {
+      recorded.push(body.recordedAt);
+    });
+  const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+
+  void handleNativeLocation(at(300)); // hangs
+  await new Promise<void>(resolve => setImmediate(() => resolve())); // upload started
+  now.mockReturnValue(1_000_000 + 3 * 60 * 1000);
+  await handleNativeLocation(at(301, 100));
+
+  expect(recorded).toEqual([
+    '2026-12-05T17:00:00.000Z',
+    '2026-12-05T17:01:00.000Z',
+  ]);
+});

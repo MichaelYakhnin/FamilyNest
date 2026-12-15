@@ -62,6 +62,8 @@ function useMapVisible(): boolean {
 }
 /** Members closer than this share one marker, so none hides another. */
 const SAME_SPOT_METERS = 40;
+/** The second reload after the map comes on screen. */
+const RELOAD_AFTER_OPEN_MS = 5_000;
 
 export function MapScreen({ navigation }: Props) {
   const { family } = useCurrentFamily();
@@ -128,6 +130,19 @@ function FamilyMap({ navigation }: Pick<Props, 'navigation'>) {
     [locations],
   );
   const selected = locations.find(item => item.userId === selectedId);
+
+  // Reload when the map comes on screen, and again shortly after: phones
+  // that were offline (this one too) send their waiting readings when the
+  // app opens, just after the first load.
+  const { refetch } = latest;
+  useEffect(() => {
+    if (!visible) {
+      return;
+    }
+    void refetch();
+    const timer = setTimeout(() => void refetch(), RELOAD_AFTER_OPEN_MS);
+    return () => clearTimeout(timer);
+  }, [visible, refetch]);
 
   // Frame everyone once: at mount when locations are known, otherwise
   // when the first locations arrive (e.g. a family with no readings yet).
